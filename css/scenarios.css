@@ -252,3 +252,11 @@ body[data-view="3d"] .seats > .seat:nth-child(5) { left: 333px; bottom: 40px; tr
 body[data-view="3d"] .seats > .seat:nth-child(6) { left: 204px; bottom: 104px; transform: translateX(-50%) scale(0.8); }
 body[data-view="3d"] .seats > .seat:nth-child(7) { left: 118px; bottom: 172px; transform: translateX(-50%) scale(0.72); }
 body[data-view="3d"] .seat .hand-info, body[data-view="3d"] .seat .hand-info * { white-space: nowrap; }
+
+/* ---------- betting spots: each casino prints its own spot under every seat (js/seatspots.js) ---------- */
+.seat-spots { display: none; }
+body[data-view="3d"] .seat-spots { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.seat-spot { position: absolute; image-rendering: pixelated; }
+/* The printed spot replaces the plain circle and its BET label. */
+body[data-view="3d"][data-scene] .bet-spot { box-shadow: none; }
+body[data-view="3d"][data-scene] .bet-spot.empty { font-size: 0; }

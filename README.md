@@ -26,7 +26,7 @@ No install and no internet needed. With a connection it also loads the two pixel
 
 Each difficulty has its own casino and dealer. **Achievements** unlock **cosmetics** (card backs, felts, chip sets and card faces, some animated), and the **Lore** section tells the story of every dealer and room, with new chapters that open up as you play. Progress is saved in your browser.
 
-Casinos are not always quiet: rain runs down the windows, dust drifts in the lamplight, and things happen in the room now and then. Some of them are very rare. Each casino also has its own goal bar, and a big win gets its own message, from Big win up to Insane win.
+Casinos are not always quiet: rain runs down the windows, dust drifts in the lamplight, and things happen in the room now and then. Some of them are very rare. Each casino also has its own goal bar and its own betting spots on the felt, and a big win gets its own message, from Big win up to Insane win.
 
 **Stats**: press `T` (or the **Stats** button) at the table to see how this session is going, with a graph of your chips. **Profile → Stats** shows your lifetime numbers and your last session.
 
