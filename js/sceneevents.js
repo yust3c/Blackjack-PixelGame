@@ -211,6 +211,42 @@
     chirp: () => sfx((A) => { [1.2, 2.4, 3.4].forEach((t, i) => A.tone({ at: t, f: ['C6', 'E6', 'G5'][i], to: ['G6', 'C6', 'D6'][i], dur: 0.22, slide: 0.2, vol: 0.03, duty: 0.25, vib: { rate: 30, depth: 0.05 } })); }),
     // UFO: a pulsing tractor-beam hum that rises while the car is lifted
     tractor: () => sfx((A) => { A.tone({ at: 0.2, f: 'E3', dur: 7, vol: 0.03, wave: 'sine', vib: { rate: 7, depth: 0.04 } }); A.tone({ at: 2.2, f: 'E4', to: 'E5', dur: 3, slide: 3, vol: 0.025, wave: 'triangle', vib: { rate: 12, depth: 0.03 } }); A.seq(['A6', null, 'A6', 'E6'], 0.12, { at: 0, dur: 0.08, vol: 0.025, duty: 0.125 }); }),
+    // ---- secret prestige events at Rank III (js/prestigeevents.js)
+    // Jackpot Orbit: a shimmer runs round the ring, the reels rattle and stop on 7 7 7, a fanfare, then coins pour
+    jackpot: () => sfx((A) => {
+      A.seq(['C6', 'E6', 'G6', 'C7', 'E7', 'G7', 'C8'], 0.2, { dur: 0.16, vol: 0.02, wave: 'sine' });
+      [1.6, 1.84, 2.08, 2.32].forEach((t, i) => A.tone({ at: t, f: i % 2 ? 'G7' : 'C8', dur: 0.2, vol: 0.02, wave: 'triangle' }));
+      for (let t = 2.2; t < 3.2; t += 0.06) A.noise({ at: t, f: 3000, dur: 0.02, vol: 0.02, q: 4 });
+      [2.7, 2.95, 3.2].forEach((t, i) => A.tone({ at: t, f: ['E6', 'G6', 'C7'][i], dur: 0.14, vol: 0.04, duty: 0.25 }));
+      A.seq(['C5', 'E5', 'G5', 'C6', null, 'G5', 'C6'], 0.11, { at: 3.3, dur: 0.12, vol: 0.04, duty: 0.25 });
+      A.tone({ at: 4.1, f: 'C6', dur: 0.9, vol: 0.03, duty: 0.5, vib: { rate: 8, depth: 0.02 } });
+      for (let i = 0; i < 22; i++) A.tone({ at: 3.4 + i * 0.1 + Math.random() * 0.04, f: ['E7', 'G7', 'B7', 'D8'][i % 4], dur: 0.06, vol: 0.018, wave: 'triangle' });
+    }),
+    // Star Whale: a deep, slow call that rises and falls, then high song notes ringing out with the rings of light
+    whalesong: () => sfx((A) => {
+      A.noise({ f: 200, to: 350, dur: 6.5, vol: 0.02, filter: 'lowpass', attack: 1.5 });
+      [[0.6, 'A2', 'E3', 1.8], [2.2, 'E3', 'C3', 1.6], [4.2, 'G2', 'D3', 2.2]].forEach(([at, a, b, d]) => {
+        A.tone({ at, f: a, to: b, dur: d, slide: d, vol: 0.05, wave: 'sine', vib: { rate: 5, depth: 0.03 }, attack: 0.4 });
+        A.tone({ at: at + 0.05, f: a, to: b, dur: d, slide: d, vol: 0.015, wave: 'triangle', vib: { rate: 5, depth: 0.03 }, attack: 0.4 });
+      });
+      [[1.9, 'E5', 'B5'], [2.42, 'G5', 'D6'], [2.94, 'B5', 'E6']].forEach(([at, a, b]) => A.tone({ at, f: a, to: b, dur: 1.1, slide: 0.6, vol: 0.02, wave: 'sine', vib: { rate: 6, depth: 0.04 } }));
+    }),
+    // Blackout: a thunderclap, the power dies in three clunks, an alarm whoops in the dark, then hums back on
+    blackout: () => sfx((A) => {
+      A.noise({ f: 2500, to: 200, dur: 0.6, vol: 0.12, filter: 'lowpass' }); A.noise({ at: 0.28, f: 1800, to: 150, dur: 1.4, vol: 0.08, filter: 'lowpass' });
+      [0.52, 0.64, 0.76].forEach((t, i) => { A.noise({ at: t, f: 160, dur: 0.12, vol: 0.12, filter: 'lowpass' }); A.tone({ at: t, f: ['C4', 'A3', 'F3'][i], to: 'C2', dur: 0.5, slide: 0.5, vol: 0.03, wave: 'sawtooth' }); });
+      for (let t = 1.0; t < 3.5; t += 0.9) A.tone({ at: t, f: 'A4', to: 'E5', dur: 0.4, slide: 0.35, vol: 0.02, duty: 0.25 });
+      [1.7, 2.55].forEach((t) => A.noise({ at: t, f: 1500, to: 120, dur: 0.9, vol: 0.09, filter: 'lowpass' }));
+      [3.55, 3.7, 3.85].forEach((t, i) => A.tone({ at: t, f: 'C2', to: ['C3', 'E3', 'G3'][i], dur: 0.35, slide: 0.3, vol: 0.03, wave: 'sawtooth' }));
+    }),
+    // Full House: cards whoosh past one by one, five snap down in front of you, a little fanfare and a shimmer
+    fullhouse: () => sfx((A) => {
+      for (let i = 0; i < 9; i++) A.noise({ at: 0.1 + i * 0.24, f: 800, to: 4500, dur: 0.35, vol: 0.03, q: 3 });
+      for (let i = 0; i < 5; i++) A.noise({ at: 2.6 + i * 0.09, f: 5000, dur: 0.03, vol: 0.05 });
+      A.seq(['G5', 'C6', 'E6', 'G6'], 0.1, { at: 3.2, dur: 0.12, vol: 0.035, duty: 0.25 });
+      A.tone({ at: 3.6, f: 'C7', dur: 0.8, vol: 0.025, duty: 0.5, vib: { rate: 8, depth: 0.02 } });
+      for (let i = 0; i < 8; i++) A.tone({ at: 3.7 + i * 0.08, f: ['C8', 'G7', 'E7', 'C7'][i % 4], dur: 0.1, vol: 0.012, wave: 'sine' });
+    }),
     // astronaut: a burst of radio static and a friendly beep while he waves
     radio: () => sfx((A) => { A.noise({ at: 3.1, f: 2500, dur: 0.4, vol: 0.03, q: 0.6 }); A.seq(['A6', null, 'A6', 'E6', null, 'C7'], 0.12, { at: 3.5, dur: 0.08, vol: 0.03, duty: 0.125 }); A.noise({ at: 4.4, f: 2500, dur: 0.2, vol: 0.02, q: 0.6 }); }),
     meow: () => sfx((A) => { A.tone({ f: 'A5', to: 'D6', dur: 0.18, slide: 0.08, vol: 0.06, duty: 0.25 }); A.tone({ at: 0.16, f: 'D6', to: 'G5', dur: 0.3, slide: 0.25, vol: 0.06, duty: 0.25 }); }),
@@ -494,6 +530,16 @@
     const normal = EVENTS[scene].filter((e) => !e.secret).map((e) => e.id);
     doc.dispatchEvent(new CustomEvent('sceneevents:seen', { detail: Object.assign({ scene, id: ev.id, secret: !!ev.secret }, progress(s, scene, normal)) }));
   }
+  // The secret prestige events are kept apart from the scene's own events (seen.prestige), so the scene counts don't
+  // change; seeing them is reported with 'prestige:secret' { id, seen, total }.
+  function markPrestige(ev) {
+    const s = load();
+    const list = s.seen.prestige = Array.isArray(s.seen.prestige) ? s.seen.prestige : [];
+    if (!list.includes(ev.id)) list.push(ev.id);
+    try { root.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* storage blocked */ }
+    const ids = root.PrestigeEvents ? root.PrestigeEvents.IDS : list;
+    doc.dispatchEvent(new CustomEvent('prestige:secret', { detail: { id: ev.id, seen: ids.filter((id) => list.includes(id)).length, total: ids.length } }));
+  }
   function progress(s, scene, normal) {
     s = s || load();
     normal = normal || EVENTS[scene].filter((e) => !e.secret).map((e) => e.id);
@@ -543,8 +589,12 @@
     const tick = `<rect width="0" height="0"><animate attributeName="opacity" values="1;0.99" dur="${ms(ev.dur)}"/></rect>`;
     const svg = (head, inner, clip) => `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" shape-rendering="crispEdges">${head}${tick}<g${clip ? ' clip-path="url(#fx-room)"' : ''}>${inner}</g></svg>`;
     // In the stage layout the effects layer (js/fxlayer.js) draws the event; the room itself still sways or bends.
-    const pixi = !!(root.FXLayer && root.FXLayer.playEvent(scene, ev.id));
-    if (!pixi) {
+    const PE = root.PrestigeEvents;
+    const pixi = !ev.prestige && !!(root.FXLayer && root.FXLayer.playEvent(scene, ev.id));
+    if (ev.prestige) {
+      back.innerHTML = '';
+      if (PE) PE.play(ev.scene, front);
+    } else if (!pixi) {
       // the back layer owns the clip paths, the front one the gradient and the warp filter
       back.innerHTML = ev.back ? svg(`<defs>${backClip(L.art, scene)}</defs>`, ev.back(), true) : '';
       front.innerHTML = svg(DEFS, ev.front ? ev.front() : '', false);
@@ -558,7 +608,7 @@
     const cur = { ev, timer: root.setTimeout(clear, ev.dur + 200) };
     if (st) st.current = ev;
     playing = cur;
-    markSeen(scene, ev);
+    if (ev.prestige) markPrestige(ev); else markSeen(scene, ev);
     const D = root.DealerTalk;
     if (D && D.say && Math.random() < (ev.secret ? 1 : SAY_CHANCE)) root.setTimeout(() => { if (playing === cur) D.say(`fx_${ev.id}`); }, Math.min(1600, ev.dur / 3));
     return true;
@@ -570,6 +620,7 @@
     unduck();
     if (st) st.current = null;
     ['fx-shake', 'fx-chandelier', 'fx-glitch', 'fx-warp'].forEach((c) => doc.body.classList.remove(c));
+    if (root.PrestigeEvents) root.PrestigeEvents.stop();
     if (back) back.innerHTML = '';
     if (front) front.innerHTML = '';
   }
@@ -581,6 +632,9 @@
     const list = EVENTS[scene];
     const secret = list.find((e) => e.secret);
     if (secret && Math.random() < SECRET_CHANCE) return secret;
+    // At Rank III a table has a second secret, with the same odds (stage layout only: it is drawn on the rank's room)
+    const top = st && st.look && doc.body.dataset.stage && root.PrestigeEvents ? root.PrestigeEvents.forScene(st.look) : null;
+    if (top && Math.random() < SECRET_CHANCE) return top;
     const seen = load().seen[scene] || [];
     const pool = [];
     list.filter((e) => !e.secret && !e.on).forEach((e) => { pool.push(e); if (!seen.includes(e.id)) pool.push(e); });   // unseen ones twice as likely
@@ -632,6 +686,8 @@
     /** Plays an event now (testing and the preview): SceneEvents.play('cat'), or ('ship', 'orbit'). */
     play: (id, scene) => {
       scene = scene || (st && st.scene) || doc.body.dataset.scene;
+      const top = st && st.look && root.PrestigeEvents ? root.PrestigeEvents.forScene(st.look) : null;
+      if (top && top.id === id) return play(top, scene);
       const ev = EVENTS[scene] && EVENTS[scene].find((e) => e.id === id);
       return ev ? play(ev, scene) : false;
     },

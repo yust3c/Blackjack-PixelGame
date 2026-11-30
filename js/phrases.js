@@ -490,11 +490,13 @@
       fx_meteors: ['METEORS. MAKE A WISH. I CANNOT.', 'SHOOTING STARS DETECTED. ODDS UNCHANGED.'],
       fx_bump: ['MINOR IMPACT. CHIPS RE-STACKED. PROBABLY.', 'ASTEROID. NOT MY FAULT.'],
       fx_astronaut: ['...THAT IS NOT ON THE CREW MANIFEST.'],
+      fx_jackpot: ['...JACKPOT. THE RING PAID OUT. THAT HAS NEVER HAPPENED.'],
     },
     liner: {
       fx_flare: ['Shields up, darlings. Enjoy the light show.', 'The sun is showing off again.'],
       fx_bump: ['Just a pebble, darlings. Hold your chips.', 'A little turbulence. Nothing a good hand can\'t fix.'],
       fx_galleon: ['...The Mary Celeste. Still looking for a harbour, poor dears.'],
+      fx_whale: ['...Don\'t move, darlings. She only comes to see the ones she likes.'],
     },
     mars: {
       fx_meteors: ['Meteor season on Mars. Bad for the windshield.', 'Look at that. Free fireworks.'],
@@ -502,11 +504,13 @@
       fx_flare: ['Sun\'s angry today. Me too.', 'Solar flare. Bad for the circuits.'],
       fx_glitch: ['Even the signs glitch out here. Like me.', 'Red dust in the wires again.'],
       fx_martian: ['Hey, that\'s Gus. He owes me money.'],
+      fx_blackout: ['...Nobody touch the chips. I can see in the dark. Mostly.'],
     },
     horizon: {
       fx_warp: ['Light bends near the hole. So do odds.', 'Do not trust what you see. Trust the count.'],
       fx_meteors: ['They all fall in, eventually. Like chips.', 'Everything ends up in the hole.'],
       fx_eye: ['...It looked at you. It has never looked at anyone before.'],
+      fx_fullhouse: ['...The other side deals too. Aces full. Show-off.'],
     },
   };
   Object.keys(FX).forEach((scene) => { if (P[scene]) Object.assign(P[scene], FX[scene]); });
