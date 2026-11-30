@@ -186,6 +186,12 @@
       hint: 'Secret. Look up from the cards once in a while. Some things happen only once in a blue moon.' },
     { id: 'darkest_run', rarity: 'insanity', group: 'Secret', name: 'The Darkest Run', desc: 'Complete Endless on Expert using only 2 seats, without ever splitting, doubling or surrendering.', secret: true,
       hint: 'Insanity. No tricks, no light, no way out.' },
+    // ---------- Endless prestige (js/prestige.js) ----------
+    { id: 'rise_again', rarity: 'legendary', group: 'Endless', name: 'Rise Again', desc: 'Prestige an Endless table for the first time.' },
+    { id: 'prestige_master', rarity: 'insanity', group: 'Endless', name: 'Prestige Master', desc: 'Reach Rank III on all four Endless tables.', secret: true,
+      hint: 'Insanity. Start over, again and again, at every table.' },
+    { id: 'peak_secrets', rarity: 'insanity', group: 'Secret', name: 'Peak Secrets', desc: 'See the secret event of every Endless table at Rank III.', secret: true,
+      hint: 'Four tables at their peak. Four secrets.' },
   ];
   const RANK = { common: 0, rare: 1, epic: 2, legendary: 3, secret: 4, insanity: 5 };
   LIST.sort((a, b) => RANK[a.rarity] - RANK[b.rarity]);
@@ -633,6 +639,23 @@
     save.stats.dailyBest = Math.max(save.stats.dailyBest || 0, streak || 0);
     for (const a of LIST) if (a.counter && a.counter[0] === 'dailyBest' && save.stats.dailyBest >= a.counter[1]) unlock(a.id);
     persist();
+  }
+  // Endless prestige (ui.js fires 'prestige:rank', js/sceneevents.js 'prestige:secret').
+  function prestigeRanks(ranks) {
+    const r = ranks || {};
+    if (Object.values(r).some((n) => n > 0)) unlock('rise_again');
+    if (['easy', 'medium', 'hard', 'expert'].every((d) => (r[d] | 0) >= 3)) unlock('prestige_master');
+  }
+  function syncPrestige() {
+    if (root.Modes) prestigeRanks(root.Modes.load().prestige);
+    const S = root.SceneEvents; const PE = root.PrestigeEvents;
+    const seen = S && S.seen ? S.seen().prestige || [] : [];
+    if (PE && PE.IDS.every((id) => seen.includes(id))) unlock('peak_secrets');
+  }
+  if (root.document) {
+    root.document.addEventListener('prestige:rank', (e) => prestigeRanks(e.detail && e.detail.ranks));
+    root.document.addEventListener('prestige:secret', (e) => { const d = e.detail || {}; if (d.total && d.seen >= d.total) unlock('peak_secrets'); });
+    root.addEventListener && root.addEventListener('load', syncPrestige);
   }
   if (root.document) {
     root.document.addEventListener('sceneevents:seen', (e) => sceneSeen(e.detail));
@@ -1636,6 +1659,38 @@
       p.disc(8, 10 + rise, 5, 5, [C.yellow[0], C.yellow[1], C.orange[1]]);
       if (f >= 4) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + f * 0.2; p.set(8 + Math.round(Math.cos(a) * 7), 10 + Math.round(Math.sin(a) * 7), C.yellow[0]); }
       p.rect(0, 12, 16, 4, '#5a2a1a'); p.rect(0, 12, 16, 1, '#ffd75e');
+    } },
+  });
+
+  // ----- prestige rewards: Rise Again (Firebird), Prestige Master (Prestige), Peak Secrets (The Summit)
+  const ZHUE = (h) => { const k = (n) => (n + h * 12) % 12; const f = (n) => 0.55 - 0.45 * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return '#' + [0, 8, 4].map((n) => Math.round(f(n) * 255).toString(16).padStart(2, '0')).join(''); };
+  Object.assign(ICONS, {
+    rise_again: { frames: 8, dur: 1.2, draw(p, f) { // a phoenix flapping up out of a fire
+      for (let x = 3; x < 13; x++) { const h = 1 + ((x * 5 + f * 3) % 4) - (x < 5 || x > 10 ? 1 : 0); for (let i = 0; i < h; i++) p.set(x, 15 - i, i === h - 1 ? C.yellow[0] : i > 0 ? C.yellow[1] : C.red[1]); }
+      const up = f % 4 < 2; const y = 5 - (f % 2);
+      if (up) { p.line(7, y + 2, 2, y - 3, C.orange[1]).line(8, y + 2, 13, y - 3, C.orange[1]).line(7, y + 3, 3, y - 1, C.yellow[1]).line(8, y + 3, 12, y - 1, C.yellow[1]); }
+      else { p.line(7, y + 2, 1, y + 3, C.orange[1]).line(8, y + 2, 14, y + 3, C.orange[1]).line(7, y + 3, 2, y + 5, C.red[1]).line(8, y + 3, 13, y + 5, C.red[1]); }
+      p.rect(7, y + 1, 2, 4, C.yellow[0]).rect(7, y, 2, 1, C.orange[1]).set(8, y + 1, C.ink).set(9, y + 1, C.yellow[1]);
+      p.set(7, y + 5, C.orange[1]).set(8, y + 6, C.red[1]).set(6, y + 6, C.orange[2]).set(9, y + 7, C.orange[1]);
+    }, post(p, f) { if (f % 4 === 1) p.sparkle(12, 9, '#ffffff'); } },
+    prestige_master: { frames: 8, dur: 1.6, draw(p, f) { // the max prestige emblem: rainbow-rimmed shield, three gold chevrons, a star
+      const HW = { 3: 7, 4: 7, 5: 7, 6: 7, 7: 7, 8: 7, 9: 7, 10: 6, 11: 6, 12: 5, 13: 4, 14: 3, 15: 1 };
+      for (let y = 3; y <= 15; y++) { const hw = HW[y]; const x0 = Math.ceil(7.5 - hw), x1 = Math.floor(7.5 + hw);
+        for (let x = x0; x <= x1; x++) {
+          const rim = x === x0 || x === x1 || y === 3 || y === 15 || (y > 9 && (x === x0 + 1 || x === x1 - 1) && HW[y + 1] < hw);
+          const sheen = x + y - 3 === f * 2 + 2 || x + y - 3 === f * 2 + 3;
+          p.set(x, y, rim ? ZHUE((x + y) / 26 - f / 8) : y === 4 ? '#3a2a6a' : sheen ? '#4a3a8a' : '#1e1238');
+        } }
+      [0, 1, 2].forEach((i) => { const y = 5 + i * 3; const lit = Math.floor(f / 2) % 4 === i; const c = lit ? '#ffffff' : C.yellow[1];
+        [[7, 0], [8, 0], [6, 1], [9, 1], [5, 2], [10, 2]].forEach(([x, d]) => p.set(x, Math.round(y + d), d === 2 && !lit ? C.yellow[2] : c)); });
+      p.bitmap(['.11.', '1111', '.11.'], 6, 0, '#ffffff');
+      p.set(2, 1, ZHUE(f / 8)).set(13, 1, ZHUE(f / 8 + 0.5));
+    }, post(p, f) { if (f % 4 === 3) p.sparkle(13, 4, '#ffffff'); } },
+    peak_secrets: { frames: 8, dur: 1.6, draw(p, f) { // a snowy peak with a flag; four secret stars light up one by one
+      p.rect(0, 0, 16, 16, '#0c1230');
+      [[2, 3], [6, 1], [10, 2], [14, 4]].forEach(([x, y], i) => { const lit = f >= i * 2; p.set(x, y, lit ? '#ffffff' : '#3a4a7a'); if (lit && f === i * 2) { p.set(x - 1, y, C.yellow[1]).set(x + 1, y, C.yellow[1]).set(x, y - 1, C.yellow[1]).set(x, y + 1, C.yellow[1]); } });
+      p.poly([[0, 16], [8, 6], [16, 16]], (x, y) => (y < 9 + Math.abs(x - 7.5) * 0.3 ? (x < 8 ? C.white : '#a8b8d8') : x < 8 ? '#4a5a80' : '#26304a'));
+      p.rect(8, 2, 1, 4, C.shade).rect(9, 2, 3, 2, C.yellow[1]).set(11, 3 + (f % 2), C.yellow[1]).set(9, 2, C.yellow[0]);
     } },
   });
 

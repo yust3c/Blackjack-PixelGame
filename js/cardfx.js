@@ -1525,6 +1525,155 @@
     },
   });
 
+  // ===== Endless prestige sets: Firebird (Rise Again), Prestige (Prestige Master) and The Summit (Peak Secrets) =====
+  const ZN_FIRE = (k) => (k < 0.2 ? '#fff4d0' : k < 0.42 ? '#ffd75e' : k < 0.68 ? '#ff9a3a' : k < 0.86 ? '#e04a1a' : '#7a1a0a');
+
+  // P1 Firebird (Rise Again, first prestige): just the firebird, on slow wing beats, bursting into rainbow fire.
+  SETS.push({
+    id: 'zn_phoenix', name: 'Firebird', rarity: 'legendary', code: 'P1', border: '#ff6a2a', frames: 96, fps: 12,
+    backNote: 'Just the phoenix, filling the card: it hovers on slow wing beats, its fan of feathers glowing from gold at the root to red at the tips, a flickering crest and five flame streamers for a tail, embers drifting up past it. Once a loop it flares: its wing tips burn rainbow and a ring of light and sparks bursts out from it.',
+    face: { card: '#fff6ec', ink: '#2a0a0a', red: '#d8301a', edge: '#2a0a0a', shade: '#f4dcc4', ring: '#ff6a2a', accent: '#ffb020', hole: '#fff4d0' },
+    faceNote: '<b>Suits:</b> a little flame licks up from the corner. <b>Ace:</b> a band of fire rises through the big suit and sparks fly off the top, as if it is about to be reborn.',
+    back(g, f) {
+      const burst = f >= 48 && f < 72; const bk = f - 48;
+      const bob = Math.round(Math.sin((f / 24) * TAU) * 1.2);
+      // dark red sky with slow pixel rays turning behind the bird
+      g.each((u, v) => { const a = Math.atan2(v + 0.5 - 14, u + 0.5 - 11); const ray = Math.floor((a / TAU) * 12 + f * 0.04 + 12) % 2; const d = Math.hypot(u + 0.5 - 11, v + 0.5 - 14); const base = mix('#1a0608', '#3a0c08', Math.max(0, 1 - d / 22)); return ray && d > 6 ? mix(base, burst ? '#7a2a10' : '#4a140a', 0.45) : base; });
+      // embers drifting up
+      for (let i = 0; i < 12; i++) { const p = (f * 0.5 + i * 7) % 34; g.set((i * 5 + Math.sin(p * 0.3 + i) * 1.5) % IW, 33 - p, p < 12 ? '#ff9a3a' : p < 24 ? '#c84a1a' : '#6a1a0a'); }
+      const cy = 12 + bob; const th = 0.85 * Math.sin((f / 12) * TAU); // wing angle, flapping once a second
+      // the tail: five flame streamers waving down to the bottom of the card
+      for (let s2 = -2; s2 <= 2; s2++) for (let i = 0; i < 15; i++) { const x = 11 + s2 * (0.5 + i * 0.28) + Math.sin(i * 0.55 - f * 0.5 + s2) * (0.6 + i * 0.07) - 0.5; const y = cy + 7 + i; if ((i + f + s2 * 2) % 6 === 5 && i > 3) continue; g.set(x, y, ZN_FIRE(Math.min(0.99, i / 15 + Math.abs(s2) * 0.08))); }
+      // wings: a fan of feathers from each shoulder, gold at the root, red at the tips (rainbow in the burst)
+      [-1, 1].forEach((sd) => {
+        for (let k = 0; k < 9; k++) {
+          const ang = th + 0.3 - k * 0.11; const L = 10.5 - k * 0.35 + (k % 2 ? 0 : 0.8);
+          for (let t = 0; t < L; t += 0.5) { const x = 11 + sd * (1 + Math.cos(ang) * t) - (sd < 0 ? 1 : 0); const y = cy + 1 - Math.sin(ang) * t; const e = t / L; g.set(x, y, burst && e > 0.62 ? HUE(e * 0.8 + k / 12 - f * 0.05, 1, 0.6) : e < 0.3 ? '#fff4d0' : e < 0.55 ? '#ffd75e' : e < 0.8 ? '#ff9a3a' : '#e04a1a'); }
+        }
+      });
+      // body, head, eyes, beak and a flickering crest
+      for (let v = 0; v < 8; v++) { const w = v < 4 ? 2 : v < 6 ? 1.5 : 1; for (let u = Math.round(11 - w); u < Math.round(11 + w); u++) g.set(u, cy + v, u === 10 || u === 11 ? '#fff4d0' : '#ffb347'); }
+      g.each((u, v) => (u >= 9 && u <= 12 && v >= cy - 4 && v <= cy - 1 && !((u === 9 || u === 12) && (v === cy - 4 || v === cy - 1)) ? '#ffd75e' : null));
+      g.set(10, cy - 3, '#2a0a0a'); g.set(11, cy - 3, '#2a0a0a'); g.set(10, cy - 1, '#ff9a3a'); g.set(11, cy - 1, '#ff9a3a'); g.set(10, cy, '#e04a1a'); g.set(11, cy, '#e04a1a');
+      [[9, -6], [10, -7], [11, -7], [12, -6], [10, -5], [11, -5]].forEach(([u, dv], i) => { if ((i + f) % 3 !== 0 || dv === -5) g.set(u, cy + dv, (i + (f >> 1)) % 2 ? '#ff6a2a' : '#ffd75e'); });
+      // the burst: a ring of light and sparks flying out
+      if (burst) {
+        const r = bk * 1.1; g.each((u, v) => (Math.abs(Math.hypot(u + 0.5 - 11, (v + 0.5 - cy) * 1.1) - r) < 0.5 && r < 16 ? ((u + v) % 2 ? '#fff4d0' : HUE(Math.atan2(v - cy, u - 11) / TAU, 1, 0.6)) : null));
+        for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU + 0.2; const d = 5 + bk * 0.7 + (i % 3); g.set(11 + Math.cos(a) * d, cy + Math.sin(a) * d * 1.1, i % 2 ? '#ffffff' : HUE(i / 14 + f * 0.03, 1, 0.65)); }
+      }
+    },
+    ace(g, f, F, ink) {
+      g.bits(BASE[this.s], 0, 2, { X: ink }, 2);
+      const T = f % 48; const band = 21 - T * 0.55;
+      g.bits(BASE[this.s], 0, 2, (c, x, y) => { if (c !== 'X') return null; const d = Math.abs(y * 2 + 2 + Math.sin(x * 1.4 + f * 0.6) * 1.5 - band); return d < 1.2 ? '#fff4d0' : d < 2.6 ? '#ffd75e' : d < 4 ? '#ff9a3a' : d < 5 ? '#e04a1a' : null; }, 2);
+      if (T >= 26 && T < 40) { const h = T < 33 ? (T - 26) * 0.5 : (40 - T) * 0.5; const row = BASE[this.s][0]; for (let x = 0; x < 9; x++) if (row[x] === 'X') for (let i = 0; i < h; i++) g.set(x * 2 + ((i + f) % 2), 1 - i, ZN_FIRE(i / 4)); }
+      if (T > 30) for (let i = 0; i < 5; i++) { const p = (T - 30 + i * 3) % 12; g.set(4 + i * 2.5 + Math.sin(p + i) * 0.7, 3 - p * 0.3, p < 5 ? '#ffd75e' : '#ff6a2a'); }
+    },
+  });
+  Object.assign(SUIT_FX, { zn_phoenix(s) { const g = pad(grid(BASE[s]), 1); putIf(g, [[9, 0], [10, 1], [9, 1], [10, 2], [9, 2]], 'o'); return g; } });
+
+  // P2 Prestige: a shooter-style prestige emblem that ranks up four times in one loop. Bronze, silver, gold, and
+  // then max prestige in rainbow; each rank-up flashes and the emblem grows: wings, then a laurel and star, then a crown.
+  const ZN_TIERS = [
+    { hi: '#f4b878', mid: '#c87a3a', dk: '#7a4418' }, // bronze
+    { hi: '#ffffff', mid: '#c8d0dc', dk: '#6a7488' }, // silver
+    { hi: '#fff4d0', mid: '#ffd75e', dk: '#a8781a' }, // gold
+  ];
+  const znTier = (S, f) => (S < 3 ? ZN_TIERS[S] : { hi: '#ffffff', mid: null, dk: null, rb: (u, v, l = 0.6) => HUE((u + v) / 26 - f / 18, 0.9, l) });
+  SETS.push({
+    id: 'zn_emblem', name: 'Prestige', rarity: 'insanity', code: 'P2', border: '#c8a8ff', frames: 96, fps: 12,
+    backNote: 'A prestige emblem ranks up four times in every loop. Bronze with one chevron, then a flash and silver with two chevrons and wings, then gold with three chevrons, a laurel and a star, then max prestige: the whole emblem turns rainbow, a crown of three stars appears, a gem pulses in the middle and sparks circle it. Rank pips under the shield count up with it.',
+    face: { card: '#f6f2ff', ink: '#1e1238', red: '#c0306a', edge: '#1e1238', shade: '#e2daf4', ring: '#c8a8ff', accent: '#ffd75e', hole: '#ffffff' },
+    faceNote: '<b>Suits:</b> a tiny gold rank chevron sits under the corner suit. <b>Ace:</b> chevrons light up inside the big suit, bronze, silver, gold, and then the whole suit goes rainbow.',
+    back(g, f) {
+      const S = Math.floor(f / 24); const k = f % 24; const T = znTier(S, f);
+      const col = (role, u, v) => (T.rb ? T.rb(u, v, role === 'hi' ? 0.8 : role === 'mid' ? 0.6 : 0.38) : T[role]);
+      // turning rays behind the emblem
+      g.each((u, v) => { const a = Math.atan2(v + 0.5 - 16, u + 0.5 - 11); const ray = Math.floor((a / TAU) * 14 + f * 0.06 + 14) % 2; const d = Math.hypot(u + 0.5 - 11, v + 0.5 - 16); return ray && d > 4 ? (S === 3 ? mix(HUE(a / TAU + f * 0.01, 0.7, 0.3), '#120a24', 0.7) : mix('#2a1a48', '#120a24', Math.min(1, d / 18))) : '#120a24'; });
+      const flash = k < 2;
+      // wings (silver and up)
+      if (S >= 1) for (let j = 0; j < 5; j++) { const L = 6 - j; for (let i = 0; i < L; i++) [-1, 1].forEach((sd) => { const u = 11 + sd * (7.5 + i) - (sd > 0 ? 0 : 1); const v = 11 + j * 2 - i * 0.55; g.set(u, v, i === L - 1 ? col('hi', u, v) : col(j % 2 ? 'mid' : 'dk', u, v)); }); }
+      // laurel (gold and up)
+      if (S >= 2) for (let i = 0; i < 9; i++) { const a = 0.15 + i * 0.16; [-1, 1].forEach((sd) => { const u = 11 + sd * Math.cos(a) * 9 - 0.5, v = 20 + Math.sin(a) * 10; g.set(u, v, i % 2 ? '#5fd068' : '#2a8a3a'); g.set(u + sd, v - 1, '#3fae5a'); }); }
+      // shield
+      g.each((u, v) => { const dx = u + 0.5 - 11; const w = v < 20 ? 7 : 7 - (v - 20) * 0.85; if (v < 8 || v > 28 || Math.abs(dx) > w) return null; if (flash && (k === 0 || Math.abs(dx) > w - 1 || v === 8)) return '#ffffff'; if (Math.abs(dx) > w - 1 || v === 8) return dx < 0 ? col('hi', u, v) : col('mid', u, v); if (Math.abs(dx) > w - 2) return col('dk', u, v); const sh = u - (k - 6) * 1.6 + (v - 8) * 0.5; return S < 3 && k >= 6 && k < 20 && sh > -1 && sh < 1 ? '#3a2a6a' : (u + v) % 7 === 0 ? '#2a1a50' : '#1e1238'; });
+      // chevrons pointing up, one per rank
+      if (!flash || k) for (let i = 0; i < Math.min(3, S + 1); i++) { const y = 17.5 - i * 3.8; for (let d = 0; d < 5; d++) [-1, 1].forEach((sd) => { const u = 11 + sd * d - (sd > 0 ? 0 : 1); const v = y + d * 0.6; g.set(u, v, col('mid', u, v)); g.set(u, v + 1, col('dk', u, v)); }); }
+      // the star (gold and up) and the crown of stars at max
+      if (S >= 2) g.bits(['..x..', '.xxx.', 'xxxxx', '.x.x.'], 8.5, 3, (c) => (c === 'x' ? (S === 3 ? '#ffffff' : '#fff4d0') : null));
+      if (S === 3) { [[3, 4], [17, 4]].forEach(([x, y], i) => g.bits(['.x.', 'xxx', '.x.'], x, y + ((f >> 2) + i) % 2, () => HUE(i / 2 + f * 0.03, 1, 0.7))); const p = (f >> 1) % 2; g.set(10, 14, p ? '#ffffff' : HUE(f / 20, 1, 0.65)); g.set(11, 14, HUE(f / 20 + 0.3, 1, 0.65)); g.set(10, 15, HUE(f / 20 + 0.6, 1, 0.65)); g.set(11, 15, p ? '#ffffff' : HUE(f / 20 + 0.1, 1, 0.65));
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + f * 0.09; g.set(11 + Math.cos(a) * 10.5, 17 + Math.sin(a) * 14, i % 2 ? '#ffffff' : HUE(i / 8 + f * 0.03, 1, 0.65)); } }
+      // rank pips under the shield
+      for (let i = 0; i < S + 1; i++) { const x = 11 - S * 1.5 + i * 3 - 0.5; g.set(x, 30, S === 3 ? HUE(i / 4 + f * 0.04, 1, 0.65) : col('hi', x, 30)); g.set(x, 31, col('mid', x, 31)); }
+      // the rank-up burst
+      if (flash) for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; g.set(11 + Math.cos(a) * (4 + k * 4), 17 + Math.sin(a) * (4 + k * 4) * 1.2, '#ffffff'); }
+    },
+    borderFx(g, f) { const S = Math.floor(f / 24); BORDER_RUN(g, f, ['#8a5a2a', '#9aa4b4', '#c9a24a', '#c8a8ff'][S], S === 3 ? HUE(f / 24, 1, 0.65) : '#ffffff', 9, 2, 1); },
+    ace(g, f, F, ink) {
+      const S = Math.floor(f / 12) % 4; const k = f % 12;
+      g.bits(BASE[this.s], 0, 2, (c, x, y) => (c === 'X' ? (S === 3 ? HUE((x + y) / 14 - f / 12, 0.9, 0.5) : ink) : null), 2);
+      const c = S === 3 ? '#ffffff' : ZN_TIERS[S].mid; const cy = this.s === '♥' ? 13 : 15;
+      for (let i = 0; i < Math.min(3, S + 1); i++) for (let d = 0; d < 5; d++) for (let t = 0; t < 2; t++) { const cc = k < 2 && i === Math.min(2, S) ? '#ffffff' : c; g.set(9 - d - 1, cy - i * 4 + d * 0.7 + t, cc); g.set(9 + d, cy - i * 4 + d * 0.7 + t, cc); }
+    },
+  });
+  Object.assign(SUIT_FX, { zn_emblem(s) { const g = pad(grid(BASE[s]), 1); putIf(g, [[8, 10], [9, 9], [10, 10]], 'o'); return g; } });
+
+  // P3 The Summit: a tiny climber walks up a snowy peak at night, plants a gold flag, and the sky answers
+  // with an aurora and fireworks that light up the snow.
+  const ZN_BURSTS = [[5, 7, 50, '#ffd75e'], [17, 5, 57, '#ff7ad8'], [9, 4, 66, '#7ff0ff'], [16, 10, 74, '#ffffff'], [6, 11, 80, '#b04fd0']];
+  SETS.push({
+    id: 'zn_summit', name: 'The Summit', rarity: 'insanity', code: 'P3', border: '#7ff0ff', frames: 96, fps: 12,
+    backNote: 'A clear night over the mountains, a crescent moon and a shooting star. A tiny climber in a red jacket walks up the ridge, raises both arms at the top and plants a gold flag. The sky answers: an aurora ripples in, fireworks burst over the peak, and every burst lights up the snow in its colour.',
+    face: { card: '#f4f8ff', ink: '#16204a', red: '#c8304a', edge: '#16204a', shade: '#dce6f6', ring: '#7ff0ff', accent: '#ffd75e', hole: '#ffffff' },
+    faceNote: '<b>Suits:</b> a little gold flag flies from the corner suit. <b>Ace:</b> the big suit is a window onto the summit: stars twinkle over a snowy peak and a gold flag waves on top.',
+    back(g, f) {
+      const flag = f >= 44; const party = f >= 48 && f < 92; const aur = party ? Math.min(1, (f - 48) / 10) * (f > 86 ? (92 - f) / 6 : 1) : 0;
+      let lit = null; ZN_BURSTS.forEach(([, , t0, c]) => { if (f - t0 >= 0 && f - t0 < 3) lit = c; });
+      g.each((u, v) => mix('#040714', '#18224e', v / 34));
+      const r0 = rand(31); for (let i = 0; i < 18; i++) { const u = r0() * IW, v = r0() * 18; g.set(u, v, (i + (f >> 2)) % 7 ? '#ffffff' : '#5a6a98'); }
+      g.bits(['.xx', 'x..', 'x..', '.xx'], 2, 2, (c) => (c === 'x' ? '#fff4d0' : null)); // the moon
+      if (f >= 16 && f < 24) { const k = f - 16; for (let i = 0; i < 3; i++) g.set(19 - k * 2 + i, 3 + k + i * 0.5, i ? '#8a9ad8' : '#ffffff'); }
+      // the aurora: wavy curtains with vertical streaks
+      if (aur) for (let u = 0; u < IW; u++) { const top = 4 + Math.sin(u * 0.45 + f * 0.18) * 2 + Math.sin(u * 0.9 - f * 0.1); const len = 4 + Math.sin(u * 0.7 + f * 0.2) * 1.5; for (let i = 0; i < len; i++) if (i < 1 || (u + (f >> 1)) % 2 === 0) g.set(u, top + i, mix(HUE(0.36 + u / 70 + i / 40, 0.8, i < 1 ? 0.65 : 0.45), mix('#040714', '#18224e', (top + i) / 34), 1 - aur * 0.85 * (1 - i / (len + 1)))); }
+      // the far range, then the main peak at (11, 12): lit on the left, in shadow on the right
+      g.each((u, v) => (v > 19 + Math.abs(Math.sin(u * 0.55)) * 3 - (u < 6 ? 2 : 0) ? (v < 23 && (u * 3 + v) % 5 === 0 ? '#3a4a7a' : '#1c2448') : null));
+      g.each((u, v) => {
+        const left = 12 + (11 - u) * 1.3, right = 12 + (u - 11) * 1.1; const surf = u < 11 ? left : right; if (v < surf) return null;
+        const snow = v < 17 + Math.sin(u * 1.3) * 1.2; const L = u < 11;
+        if (snow) { const base = L ? '#f0f6ff' : '#a8b8d8'; return lit && L ? mix(base, lit, 0.4) : (u + v + f) % 37 === 0 ? '#ffffff' : base; }
+        if ((u * 7 + v * 3) % 11 === 0) return L ? '#5a6a90' : '#1c2440';
+        return L ? (v - surf < 1 ? '#5a6a90' : '#3a4a6a') : '#26304a';
+      });
+      g.each((u, v) => (v > 29 + Math.sin(u * 0.7) * 1.5 ? ((u + v) % 4 ? '#10162a' : '#182040') : null));
+      // the climber follows the left ridge up to the top
+      const k = Math.min(1, f / 40); const cu = Math.round(1 + k * 9.5); const cv = Math.round(12 + (11 - cu) * 1.3) - 1;
+      const top = f >= 40 && f < 48; const step = (f >> 1) % 2;
+      g.set(cu, cv - 3, '#ffd27a'); g.set(cu, cv - 2, '#d8323a'); g.set(cu - 1, cv - 2, '#8a5a2a'); g.set(cu, cv - 1, '#d8323a');
+      g.set(cu + (f < 40 && step ? 1 : 0), cv, '#20202a'); g.set(cu - (f < 40 && !step ? 1 : 0), cv, '#20202a');
+      if (top) { g.set(cu - 1, cv - 4, '#d8323a'); g.set(cu + 1, cv - 4, '#d8323a'); }
+      // the flag
+      if (flag) { const h = Math.min(6, f - 43); for (let i = 0; i < h; i++) g.set(12, 11 - i, '#c8c2ae'); if (h >= 6) { const wv = (f >> 1) % 3; g.bits([['xxxx', 'xxxx', 'xxx.'], ['xxx.', 'xxxx', 'xxxx'], ['xxxx', 'xxx.', 'xxxx']][wv], 13, 5, (c) => (c === 'x' ? '#ffd75e' : null)); g.set(13, 5, '#fff4d0'); if (f < 50) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; g.set(12 + Math.cos(a) * (f - 44) * 0.9, 6 + Math.sin(a) * (f - 44) * 0.9, '#fff4d0'); } } }
+      // fireworks with trails over the peak
+      ZN_BURSTS.forEach(([x, y, t0, c]) => { const kk = f - t0; if (kk < -4 || kk > 11) return; if (kk < 0) { g.set(x, y + 4 + kk * -1.5, '#fff4d0'); return; } for (let a = 0; a < 10; a++) { const an = (a / 10) * TAU; const r = Math.sqrt(kk) * 1.35; const px = x + Math.cos(an) * r, py = y + Math.sin(an) * r + kk * 0.08; g.set(px, py, kk > 8 ? ((a + kk) % 2 ? '#6a6a8a' : null) : c); if (kk > 1 && kk < 7 && a % 2) g.set(x + Math.cos(an) * r * 0.55, y + Math.sin(an) * r * 0.55, mix(c, '#040714', 0.55)); } if (kk < 2) { g.set(x, y, '#ffffff'); } });
+    },
+    borderFx(g, f) { BORDER_RUN(g, f, f >= 48 && f < 92 ? '#4ab0c8' : '#3a8aa8', f >= 48 && f < 92 ? HUE(0.36 + f / 60, 0.9, 0.65) : '#ffffff', 9, 2, 1); },
+    ace(g, f, F, ink) {
+      const cyM = 9; const mline = (x) => cyM + Math.abs(x - 8.5) * 0.95; const B = BASE[this.s];
+      const isX = (x, y) => B[y] && B[y][x] === 'X';
+      g.bits(B, 0, 2, (c, x, y) => {
+        if (c !== 'X') return null; const px = x * 2 + 1, py = y * 2 + 3;
+        if (!isX(x - 1, y) || !isX(x + 1, y) || !isX(x, y - 1) || !isX(x, y + 1)) return ink; // the suit's own outline keeps it readable
+        const m = mline(px); if (py < m) return mix('#2a3a8a', '#6a88d0', py / 18); if (py < m + 3) return px < 9 ? '#f0f6ff' : '#a8b8d8'; return px < 9 ? '#4a5a80' : '#26304a';
+      }, 2);
+      // stars over the peak, inside the suit
+      const IN = (x, y) => { const r = BASE[this.s][Math.floor((y - 2) / 2)]; return r && r[Math.floor(x / 2)] === 'X'; };
+      [[4, 6], [13, 5], [6, 3], [12, 9], [3, 9]].forEach(([x, y], i) => { if (IN(x, y) && y < mline(x) && (f + i * 5) % 16 < 10) g.set(x, y, '#ffffff'); });
+      // the flag on top
+      const wv = (f >> 2) % 2; g.set(9, cyM - 1, '#c8c2ae'); g.set(9, cyM - 2, '#c8c2ae'); g.set(9, cyM - 3, '#c8c2ae'); g.set(10, cyM - 3, '#ffd75e'); g.set(11, cyM - 3 + wv, '#ffd75e'); g.set(10, cyM - 2, '#ffd75e');
+    },
+  });
+  Object.assign(SUIT_FX, { zn_summit(s) { const g = pad(grid(BASE[s]), 1); putIf(g, [[9, 0], [9, 1], [9, 2]], 'X'); putIf(g, [[10, 0], [10, 1]], 'o'); return g; } });
+
   // ======================================================================== game glue
   const doc = root.document;
   // set id -> cosmetic ids in js/cosmetics.js
@@ -1537,6 +1686,7 @@
 stillwater: ['back_stillwater', 'face_stillwater'], halcyon: ['back_halcyon', 'face_halcyon'], owl: ['back_owl', 'face_owl'], laurel: ['back_laurel', 'face_laurel'], dragon: ['back_dragon', 'face_dragon'], goldace: ['back_goldace', 'face_goldace'], marquee: ['back_marquee', 'face_marquee'],
 shark: ['back_shark', 'face_shark'], houseeye: ['back_houseeye', 'face_houseeye'], skyeye: ['back_skyeye', 'face_skyeye'],
     raincoat: ['back_raincoat', 'face_raincoat'],
+    zn_phoenix: ['back_zn_phoenix', 'face_zn_phoenix'], zn_emblem: ['back_zn_emblem', 'face_zn_emblem'], zn_summit: ['back_zn_summit', 'face_zn_summit'],
     inferno: ['back_inferno'], storm: ['back_storm'], slots: ['back_slots'], starfield: ['back_starfield'],
   };
   const BY_BACK = {}, BY_FACE = {};

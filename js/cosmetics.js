@@ -1072,6 +1072,35 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
   });
 
 
+  // ----- Endless prestige sets: Firebird (Rise Again: first prestige), Prestige (Prestige Master: Rank III on every
+  // Endless table) and The Summit (Peak Secrets: all four Rank III secret events). Backs, suits and aces are in js/cardfx.js -----
+  Object.assign(FELTS, {
+    felt_zn_phoenix: { '--felt': '#2a0c08', '--felt-dot': '#260b07', '--felt-dark': '#140402', '--felt-line': '#ffb020', '--rail': '#3a1408', '--rail-light': '#8a3a14', '--rail-dark': '#1a0804' },
+    felt_zn_emblem:  { '--felt': '#1e1238', '--felt-dot': '#1b1033', '--felt-dark': '#0e081c', '--felt-line': '#c8a8ff', '--rail': '#2a1a48', '--rail-light': '#5a4a8a', '--rail-dark': '#120a24' },
+    felt_zn_summit:  { '--felt': '#10183a', '--felt-dot': '#0e1634', '--felt-dark': '#060a1e', '--felt-line': '#7ff0ff', '--rail': '#2a3450', '--rail-light': '#a8b8d8', '--rail-dark': '#141a2e' },
+  });
+  Object.assign(FELT_FX, {
+    felt_zn_phoenix: () => [[starTile(201, 22, ['#ffd75e', '#ff9a3a', '#e04a1a']), 'radial-gradient(ellipse at 50% 120%, rgba(255, 120, 40, 0.32), transparent 60%)'], ['128px 128px', '100% 100%'], ['0 -128px', '0 0'], '10s', 128],
+    felt_zn_emblem: () => [['repeating-conic-gradient(from 0deg at 50% 110%, rgba(200, 168, 255, 0.09) 0 4deg, transparent 4deg 14deg)', 'linear-gradient(110deg, transparent 0 40%, rgba(255, 90, 90, 0.10) 44%, rgba(255, 215, 94, 0.14) 48%, rgba(90, 255, 170, 0.12) 52%, rgba(120, 140, 255, 0.10) 56%, transparent 60% 100%)'], ['100% 100%', '800px 100%'], ['0 0', '800px 0'], '7s', 70],
+    felt_zn_summit: () => [['linear-gradient(90deg, rgba(90, 255, 170, 0.16), rgba(127, 240, 255, 0.08) 30%, rgba(176, 79, 208, 0.16) 60%, rgba(90, 255, 170, 0.16))', starTile(211, 16, ['#ffffff', '#bfe8ff', '#7ff0ff'])], ['400% 100%', '128px 128px'], ['400% 0', '0 0'], '30s', 200],
+  });
+  Object.assign(CHIP_SETS, {
+    chips_zn_phoenix: { stripe: 'spin', spin: ['#fff4d0', '#ffb020', '#e04a1a'], colors: (m, d, l) => [mix(m, '#2a0c08', 0.45), '#140402', '#ffd75e'] },
+    chips_zn_emblem:  { stripe: 'spin', spin: ['#f4b878', '#ffffff', '#ffd75e'], colors: (m, d, l) => [mix(m, '#1e1238', 0.45), '#0e081c', '#c8a8ff'] },
+    chips_zn_summit:  { stripe: 'spin', spin: ['#ffffff', '#7ff0ff', '#5aff9a'], colors: (m, d, l) => [mix(m, '#10183a', 0.45), '#060a1e', '#e8f0ff'] },
+  });
+  Object.assign(FACE_FX, {
+    face_zn_phoenix: { vars: { '--card': '#fff6ec', '--card-ink': '#2a0a0a', '--card-red': '#d8301a' },
+      shadow: 'inset 0 0 0 2px #2a0a0a, inset 0 0 0 3px #ff6a2a, inset 0 0 0 5px #2a0a0a, inset -4px -4px 0 5px #f4dcc4',
+      after: 'linear-gradient(180deg, transparent 0 44%, rgba(255, 106, 42, 0.45) 48%, rgba(255, 244, 208, 0.6) 50%, rgba(255, 176, 32, 0.45) 52%, transparent 56% 100%) 0 0 / 100% 400%', opacity: 0.35, anim: 'cos-holo 4s steps(40) infinite' },
+    face_zn_emblem: { vars: { '--card': '#f6f2ff', '--card-ink': '#1e1238', '--card-red': '#c0306a' },
+      shadow: 'inset 0 0 0 2px #1e1238, inset 0 0 0 3px #ffd75e, inset 0 0 0 5px #c8a8ff, inset -4px -4px 0 5px #e2daf4',
+      after: 'linear-gradient(120deg, transparent 0 40%, rgba(255, 90, 90, 0.35) 44%, rgba(255, 215, 94, 0.4) 47%, rgba(90, 255, 170, 0.4) 50%, rgba(90, 170, 255, 0.4) 53%, rgba(200, 120, 255, 0.35) 56%, transparent 60% 100%) 0 0 / 400% 100%', opacity: 0.4, anim: 'cos-holo 3.5s steps(35) infinite' },
+    face_zn_summit: { vars: { '--card': '#f4f8ff', '--card-ink': '#16204a', '--card-red': '#c8304a' },
+      shadow: 'inset 0 0 0 2px #16204a, inset 0 0 0 4px #7ff0ff, inset -4px -4px 0 4px #dce6f6',
+      after: 'linear-gradient(90deg, #5aff9a, #7ff0ff 30%, #b04fd0 60%, #5aff9a) 0 0 / 200% 3px no-repeat', opacity: 1, anim: 'cos-holo 6s steps(60) infinite' },
+  });
+
   // ----- Card Shark: the Last Lap set (the back and the ace are drawn in js/cardfx.js) -----
   Object.assign(FELTS, {
     felt_shark: { '--felt': '#0e3a5a', '--felt-dot': '#0d3552', '--felt-dark': '#04121e', '--felt-line': '#bfe8ff', '--rail': '#1a2a3a', '--rail-light': '#3a4a5a', '--rail-dark': '#0a121a' },
@@ -1322,6 +1351,22 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
     { id: 'chips_laurel', type: 'chips', name: 'Laurel', rarity: 'secret', by: 'clean_sweep', animated: true, set: 'Laurel' },
     { id: 'face_laurel', type: 'face', name: 'Laurel', rarity: 'secret', by: 'clean_sweep', animated: true, set: 'Laurel' },
     { id: 'title_clean_sweep', type: 'title', name: "Laureate", rarity: 'secret', by: 'clean_sweep', animated: true },
+    // Endless prestige (js/prestige.js)
+    { id: 'back_zn_phoenix', type: 'back', name: 'Firebird', rarity: 'legendary', by: 'rise_again', animated: true, set: 'Firebird' },
+    { id: 'felt_zn_phoenix', type: 'felt', name: 'Firebird', rarity: 'legendary', by: 'rise_again', animated: true, set: 'Firebird' },
+    { id: 'chips_zn_phoenix', type: 'chips', name: 'Firebird', rarity: 'legendary', by: 'rise_again', animated: true, set: 'Firebird' },
+    { id: 'face_zn_phoenix', type: 'face', name: 'Firebird', rarity: 'legendary', by: 'rise_again', animated: true, set: 'Firebird' },
+    { id: 'title_zn_reborn', type: 'title', name: 'Reborn', rarity: 'legendary', by: 'rise_again', animated: true },
+    { id: 'back_zn_emblem', type: 'back', name: 'Prestige', rarity: 'insanity', by: 'prestige_master', animated: true, set: 'Prestige' },
+    { id: 'felt_zn_emblem', type: 'felt', name: 'Prestige', rarity: 'insanity', by: 'prestige_master', animated: true, set: 'Prestige' },
+    { id: 'chips_zn_emblem', type: 'chips', name: 'Prestige', rarity: 'insanity', by: 'prestige_master', animated: true, set: 'Prestige' },
+    { id: 'face_zn_emblem', type: 'face', name: 'Prestige', rarity: 'insanity', by: 'prestige_master', animated: true, set: 'Prestige' },
+    { id: 'title_zn_max', type: 'title', name: 'Max Prestige', rarity: 'insanity', by: 'prestige_master', animated: true },
+    { id: 'back_zn_summit', type: 'back', name: 'The Summit', rarity: 'insanity', by: 'peak_secrets', animated: true, set: 'The Summit' },
+    { id: 'felt_zn_summit', type: 'felt', name: 'The Summit', rarity: 'insanity', by: 'peak_secrets', animated: true, set: 'The Summit' },
+    { id: 'chips_zn_summit', type: 'chips', name: 'The Summit', rarity: 'insanity', by: 'peak_secrets', animated: true, set: 'The Summit' },
+    { id: 'face_zn_summit', type: 'face', name: 'The Summit', rarity: 'insanity', by: 'peak_secrets', animated: true, set: 'The Summit' },
+    { id: 'title_zn_peak', type: 'title', name: 'Peak Collector', rarity: 'insanity', by: 'peak_secrets', animated: true },
     { id: 'back_dragon', type: 'back', name: 'Dragon’s Hoard', rarity: 'secret', by: 'insane_win', animated: true, set: 'Dragon’s Hoard' },
     { id: 'felt_dragon', type: 'felt', name: 'Dragon’s Hoard', rarity: 'secret', by: 'insane_win', animated: true, set: 'Dragon’s Hoard' },
     { id: 'chips_dragon', type: 'chips', name: 'Dragon’s Hoard', rarity: 'secret', by: 'insane_win', animated: true, set: 'Dragon’s Hoard' },

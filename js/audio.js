@@ -271,6 +271,12 @@
   const lyre = (at, n, vol = 0.05, pan = 0) => { tone({ at, f: n, dur: 0.8, vol, wave: 'triangle', pan, wet: 0.45 }); tone({ at, f: hz(n) * 2, dur: 0.3, vol: vol * 0.3, wave: 'sine', pan }); };
   const drum = (at, vol = 0.3, pan = 0) => { tone({ at, f: 95, to: 55, dur: 0.22, vol, wave: 'triangle', pan }); noise({ at, f: 260, dur: 0.12, vol: vol * 0.4, q: 1.2, pan }); };
   const cornu = (notes, at, dur, vol = 0.06) => notes.forEach((n, i) => tone({ at, f: n, dur, hold: dur * 0.6, vol: vol * (i ? 0.7 : 1), wave: 'sawtooth', attack: 0.06, vib: { rate: 5, depth: 0.012 }, wet: 0.45 }));
+  // ----- helpers for the Endless prestige sets (Firebird, Prestige, The Summit)
+  const pop = (at, pan = 0, vol = 1) => noise({ at, f: jitter(2400, 0.4), dur: 0.015, vol: 0.12 * vol, q: 4, pan }); // a fire crackle / firework crackle
+  const firebird = (at, vol = 0.06) => { tone({ at, f: 1300, to: 2300, slide: 0.18, dur: 0.3, vol, wave: 'triangle', vib: { rate: 22, depth: 0.04 }, wet: 0.5 }); tone({ at: at + 0.3, f: 2300, to: 1700, slide: 0.22, dur: 0.28, vol: vol * 0.8, wave: 'triangle', vib: { rate: 22, depth: 0.04 }, wet: 0.5 }); };
+  const crunch = (at, pan = 0, vol = 1) => noise({ at, f: 1800, dur: 0.05, vol: 0.16 * vol, q: 1.5, pan, filter: 'lowpass' }); // a boot in snow
+  const gust = (at, dur, vol = 0.07) => noise({ at, f: 300, to: 1100, dur, vol, q: 2.5, attack: dur * 0.4 }); // wind over the ridge
+  const alphorn = (notes, at, dur, vol = 0.06) => notes.forEach((n, i) => { tone({ at: at + i * 0.02, f: n, dur, hold: dur * 0.6, vol: vol * (i ? 0.6 : 1), wave: 'sawtooth', attack: 0.08, vib: { rate: 4.5, depth: 0.01 }, wet: 0.6 }); tone({ at: at + i * 0.02, f: n, dur, hold: dur * 0.6, vol: vol * 0.8, wave: 'triangle', attack: 0.08, wet: 0.6 }); });
   const PACKS = {
     'Heartbreak': {
       card_deal: (o) => { swish(o.pan, 0.12); tone({ at: 0.06, f: 75, to: 50, dur: 0.1, vol: 0.4, wave: 'sine', pan: o.pan }); },
@@ -507,6 +513,38 @@
         noise({ at: 1.3, f: 2000, to: 80, dur: 0.5, vol: 0.22, filter: 'lowpass' });
         tone({ at: 1.75, f: 90, to: 25, dur: 1.2, vol: 0.5, wave: 'sine' }); tone({ at: 1.75, f: 90, to: 25, dur: 1.2, vol: 0.15, wave: 'triangle' });                                 // the boom
         for (const n of ['E2', 'B2', 'G3']) tone({ at: 1.8, f: n, to: hz(n) * 0.94, slide: 1.6, dur: 1.8, hold: 0.5, attack: 0.1, vol: 0.12, wave: 'triangle', wet: 0.6 });   // time slowing down
+      },
+    },
+    'Firebird': {                                         // crackling fire, whooshes of flame and a firebird's cry
+      card_deal: (o) => { swish(o.pan, 0.12); pop(0.04, o.pan); },
+      card_flip: (o) => { noise({ f: 500, to: 2600, dur: 0.14, vol: 0.12, q: 0.7, pan: o.pan, attack: 0.03 }); pop(0.08, o.pan); },
+      shuffle: () => { noise({ f: 400, dur: 1.1, vol: 0.06, q: 0.5, filter: 'lowpass', attack: 0.1 }); for (let i = 0; i < 18; i++) pop(Math.random() * 1.0, Math.random() * 0.8 - 0.4); },
+      win: () => { noise({ f: 300, to: 3000, dur: 0.5, vol: 0.1, q: 0.6, attack: 0.15 }); firebird(0.3, 0.06); seq(['C5', 'E5', 'G5', 'C6'], 0.08, { at: 0.2, dur: 0.3, vol: 0.06, wave: 'triangle', wet: 0.4 }); },
+      lose: () => { noise({ f: 1400, to: 160, dur: 0.9, vol: 0.1, q: 0.6, filter: 'lowpass' }); seq(['G4', 'E4', 'C4'], 0.18, { dur: 0.35, vol: 0.06, wave: 'triangle', wet: 0.3 }); pop(0.7); pop(0.95); },
+      blackjack: () => { noise({ f: 150, to: 4000, dur: 0.8, vol: 0.14, q: 0.5, attack: 0.3 }); for (let i = 0; i < 14; i++) pop(0.2 + i * 0.05, i % 2 ? 0.5 : -0.5); firebird(0.7, 0.07); firebird(1.15, 0.05); brass(['C4', 'G4', 'C5', 'E5', 'G5'], 1.0, 1.2, 0.06); noise({ at: 1.0, f: 900, dur: 1.3, vol: 0.06, q: 0.4, attack: 0.3 }); },
+    },
+    'Prestige': {                                         // arcade rank-up blips, a level-up jingle and a prestige bass drop
+      card_deal: (o) => { swish(o.pan, 0.1); tone({ at: 0.04, f: jitter(1320, 0.05), dur: 0.04, vol: 0.04, duty: 0.25, pan: o.pan }); },
+      card_flip: (o) => { tone({ f: 'E6', dur: 0.04, vol: 0.045, duty: 0.25, pan: o.pan }); tone({ at: 0.045, f: 'B6', dur: 0.06, vol: 0.045, duty: 0.25, pan: o.pan }); },
+      shuffle: () => riffle(0, (t) => tone({ at: t, f: ['C6', 'E6', 'G6', 'C7'][Math.floor(Math.random() * 4)], dur: 0.03, vol: 0.03, duty: 0.25 })),
+      win: () => { seq(['C5', 'E5', 'G5', 'C6', 'E6'], 0.06, { dur: 0.09, vol: 0.06, duty: 0.25 }); bell(0.32, 'G6', 0.03, { dur: 0.6, wet: 0.4 }); },
+      lose: () => { seq(['G5', 'E5', 'C5', 'G4'], 0.09, { dur: 0.1, vol: 0.06, duty: 0.25 }); tone({ at: 0.4, f: 'C3', dur: 0.3, vol: 0.08, wave: 'square' }); },
+      blackjack: () => {                                  // four rank-ups, each a step higher, then the drop
+        [['C4', 'E4', 'G4'], ['D4', 'F#4', 'A4'], ['E4', 'G#4', 'B4'], ['G4', 'B4', 'D5']].forEach((n, i) => { seq(n.concat([n[0].replace(/\d/, (d) => +d + 1)]), 0.05, { at: i * 0.26, dur: 0.08, vol: 0.06, duty: 0.25 }); });
+        tone({ at: 1.1, f: 'C2', to: 'C1', slide: 0.5, dur: 0.7, vol: 0.25, wave: 'triangle' }); noise({ at: 1.1, f: 3000, to: 200, dur: 0.6, vol: 0.12, filter: 'lowpass' });
+        chord(['C5', 'E5', 'G5', 'C6'], 1.15, 1.0, { vol: 0.05, wave: 'square' }); for (let i = 0; i < 8; i++) bell(1.2 + i * 0.07, ['C7', 'G6', 'E7', 'C7', 'G7', 'E7', 'C7', 'G7'][i], 0.02, { dur: 0.5, wet: 0.5 });
+      },
+    },
+    'The Summit': {                                       // wind on the ridge, crunching snow, an alphorn and fireworks
+      card_deal: (o) => { swish(o.pan, 0.1); crunch(0.03, o.pan); },
+      card_flip: (o) => { bell(0, 'E7', 0.02, { dur: 0.5, pan: o.pan, wet: 0.5 }); crunch(0.02, o.pan, 0.6); },
+      shuffle: () => { gust(0, 1.0, 0.07); for (let i = 0; i < 6; i++) crunch(0.15 + i * 0.13, i % 2 ? 0.3 : -0.3); },
+      win: () => { alphorn(['G3', 'D4'], 0, 0.5); bell(0.55, 'B6', 0.025, { dur: 0.9, wet: 0.6 }); },
+      lose: () => { gust(0, 1.2, 0.09); alphorn(['D4', 'A3'], 0.3, 0.6, 0.05); },
+      blackjack: () => {
+        alphorn(['G3'], 0, 0.35); alphorn(['D4'], 0.35, 0.35); alphorn(['G4', 'G3'], 0.7, 0.8);
+        [1.3, 1.6, 1.95].forEach((t, i) => { tone({ at: t, f: 700, to: 2200, slide: 0.3, dur: 0.32, vol: 0.04, wave: 'sine' }); noise({ at: t + 0.33, f: 900, to: 200, dur: 0.4, vol: 0.18, filter: 'lowpass' }); for (let k = 0; k < 7; k++) pop(t + 0.45 + k * 0.04 + Math.random() * 0.03, i - 1); });
+        chord(['G4', 'B4', 'D5', 'F#5'], 1.4, 1.6, { vol: 0.04, wave: 'sine', attack: 0.4, vib: { rate: 5, depth: 0.01 }, wet: 0.7 });
       },
     },
   };
