@@ -154,17 +154,20 @@
   function styles() {
     let css = '';
     Object.keys(DESIGNS).forEach((id) => {
-      const c = DESIGNS[id].css, S = `body[data-view="3d"][data-scene="${id}"] .seats > .seat`;
+      // Prestige ranks (orbit_p1..horizon_p3, js/prestige.js) keep their casino's spots, so each rule covers both ids.
+      const c = DESIGNS[id].css, all = (sel) => [`[data-scene="${id}"]`, `[data-scene^="${id}_p"]`].map((a) => sel.split(',').map((x) => `body[data-view="3d"]${a} .seats > .seat${x}`).join(',')).join(',');
       // An open seat keeps a bare tag: just its number over the printed spot, above the Sit and Add bot buttons.
-      css += `${S}:not(.empty) .seat-head{${c.plate}}\n${S} .seat-num{${c.n}}\n${S} .bot-tag{${c.bot}}\n${S}.empty .seat-head{background:transparent;box-shadow:none}\n`;
-      css += `${S}.selected .seat-head,${S}.active .seat-head,${S}.drop-target .seat-head{${c.sel}}\n${S} .bet-amount{${c.amt}}\n`;
+      css += `${all(':not(.empty) .seat-head')}{${c.plate}}\n${all(' .seat-num')}{${c.n}}\n${all(' .bot-tag')}{${c.bot}}\n${all('.empty .seat-head')}{background:transparent;box-shadow:none}\n`;
+      css += `${all('.selected .seat-head,.active .seat-head,.drop-target .seat-head')}{${c.sel}}\n${all(' .bet-amount')}{${c.amt}}\n`;
     });
     const el = document.createElement('style'); el.id = 'seatspots-css'; el.textContent = css; document.head.appendChild(el);
   }
 
   let layer = null, scene = null, live = [], t = 0, timer = null;
   const reduce = () => (root.Prefs && root.Prefs.reduceMotion ? root.Prefs.reduceMotion() : false);
-  const active = () => document.body.dataset.view === '3d' && !!DESIGNS[document.body.dataset.scene];
+  // The casino a scene belongs to: a prestige rank scene ("mars_p2") uses its casino's design ("mars").
+  const base = () => (document.body.dataset.scene || '').replace(/_p\d+$/, '');
+  const active = () => document.body.dataset.view === '3d' && !!DESIGNS[base()];
 
   function draw() { live.forEach(({ p, d }) => { p.g.clearRect(0, 0, SW, SH); d.spot(p, t, {}); }); }
   function tick() { if (document.hidden || !live.length) return; t++; draw(); }
@@ -172,7 +175,7 @@
   function build() {
     if (!layer) layer = document.getElementById('seat-spots');
     if (!layer) return;
-    const id = active() ? document.body.dataset.scene : null;
+    const id = active() ? base() : null;
     if (id === scene) return;
     scene = id; layer.innerHTML = ''; live = [];
     if (timer) { clearInterval(timer); timer = null; }
