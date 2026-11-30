@@ -5,7 +5,7 @@
 
   // Bump CURRENT and add a step to MIGRATIONS whenever a new game version changes the
   // shape of a save. Steps upgrade old data in place and never throw it away.
-  const CURRENT = 7;
+  const CURRENT = 8;
   const META_KEY = 'blackjack-meta';
   const KEYS = { progress: 'blackjack-save-v1', achievements: 'blackjack-achievements-v1', cosmetics: 'blackjack-cosmetics-v1', settings: 'blackjack-settings-v1', dealertalk: 'blackjack-dealertalk-v1', prefs: 'blackjack-prefs-v1', sceneevents: 'blackjack-sceneevents-v1' };
   // Parts that belong to this computer, not to the player: an imported save without them keeps the current ones.
@@ -45,6 +45,11 @@
     7: (data) => {
       const st = isObj(data.achievements) && isObj(data.achievements.stats) ? data.achievements.stats : null;
       if (st) for (const s of ['corner', 'orbit', 'deco', 'liner', 'neon', 'mars', 'vip', 'horizon']) if (typeof st['handsAt_' + s] !== 'number') st['handsAt_' + s] = 0;
+      return data;
+    },
+    // 7 -> 8: Endless prestige ranks (js/prestige.js) are kept in the progress save, one per difficulty.
+    8: (data) => {
+      if (isObj(data.progress) && !isObj(data.progress.prestige)) data.progress.prestige = {};
       return data;
     },
   };

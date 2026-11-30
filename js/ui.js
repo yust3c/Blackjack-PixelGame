@@ -192,10 +192,11 @@
         <span class="diff-name">${d.name}</span>
         <span class="diff-line">Objectives ${rec.objectives}/${total}</span>
         <span class="diff-line">Best ${fmt(rec.best)}</span>
+        ${rankLine(d.id)}
         ${runLine('endless', d.id)}
       </button>`;
     }).join('');
-    const endless = `<p>Keep playing a difficulty you've beaten. Chase 8 objectives, then go for a high score. Run out of chips and it's over.</p>
+    const endless = `<p>Keep playing a difficulty you've beaten. Chase 8 objectives, then prestige for new scenery or go for a high score. Run out of chips and it's over.</p>
       <div class="diffs">${endlessBtns}</div>`;
 
     $('menu').innerHTML = `
@@ -332,17 +333,54 @@
     // Drop bets the bankroll can't cover any more.
     for (const s of g.playerSeats()) if (g.totalPlayerBets() > g.bankroll) s.bet = 0;
   }
-  // Clicking a difficulty with a saved run asks whether to continue it or start over.
+  // Clicking a difficulty with a saved run asks whether to continue it or start over (or prestige, once an Endless
+  // run has cleared every objective).
   function chooseRun(type, diffId) {
     const run = savedRun(type, diffId);
     if (!run) { startMode(type, diffId); return; }
     const d = M.DIFFICULTIES.find((x) => x.id === diffId);
+    const canPrestige = type === 'endless' && (run.endlessIndex || 0) >= M.endlessObjectives(d).length && prestigeRank(diffId) < prestigeMax();
     showOverlay(`${type === 'endless' ? 'Endless' : 'Challenge'} · ${d.name}`,
       `<p>You have a saved run here: ${fmt(run.bankroll)} chips after ${run.handNumber} hands.</p>`, [
         { label: 'Continue', primary: true, run: () => startMode(type, diffId, run) },
+        ...(canPrestige ? [{ label: 'Prestige', run: () => prestige(d) }] : []),
         { label: 'Start over', run: () => { clearRun(type, diffId); startMode(type, diffId); } },
         { label: 'Back', run: hideOverlay },
       ]);
+  }
+
+  // ======================================================================
+  // Prestige (js/prestige.js): clearing all 8 Endless objectives lets you restart that table one rank higher,
+  // up to Rank III. Every rank brings new scenery; the best score and objectives record stay.
+  // ======================================================================
+  const prestigeMax = () => (window.Prestige ? window.Prestige.MAX : 0);
+  const prestigeRank = (diffId) => Math.max(0, Math.min(prestigeMax(), ((save.prestige || {})[diffId]) | 0));
+  const rankTitle = (diffId, r) => `Rank ${window.Prestige.ROMAN[r]} · ${window.Prestige.rankName(diffId, r)}`;
+  function rankLine(diffId) {
+    const r = prestigeRank(diffId);
+    return r ? `<span class="diff-line diff-rank">${'◆'.repeat(r)} ${rankTitle(diffId, r)}</span>` : '';
+  }
+  function offerPrestige(d) {
+    const next = prestigeRank(d.id) + 1;
+    showOverlay('Prestige ready', `
+      <p>All ${M.endlessObjectives(d).length} objectives done on ${d.name}!</p>
+      <p>Prestige to start again at ${fmt(d.start)} chips at <b>${rankTitle(d.id, next)}</b>: the table gets new scenery and ${next > 1 ? 'another' : 'a'} gold pip. Your best score stays.</p>
+      <p>Or keep going for a high score. You can still prestige from the menu while this run lasts.</p>`, [
+      { label: 'Prestige', primary: true, run: () => prestige(d) },
+      { label: 'Keep playing', run: hideOverlay },
+    ]);
+  }
+  function prestige(d) {
+    const rank = prestigeRank(d.id) + 1;
+    if (rank > prestigeMax()) return;
+    if (!save.prestige) save.prestige = {};
+    save.prestige[d.id] = rank;
+    clearRun('endless', d.id);
+    M.store(save);
+    document.dispatchEvent(new CustomEvent('prestige:rank', { detail: { difficulty: d.id, rank, ranks: Object.assign({}, save.prestige) } }));
+    startMode('endless', d.id);
+    if (game) game.say(`Prestige! ${rankTitle(d.id, rank)}. Back to ${fmt(d.start)} chips.`);
+    render();
   }
 
   function startMode(type, diffId, run) {
@@ -366,7 +404,8 @@
     } else {
       const d = M.DIFFICULTIES.find((x) => x.id === diffId);
       rules = { startingBankroll: d.start, minBet: d.minBet, maxBet: M.ENDLESS_MAX_BET || d.maxBet, maxBots: d.maxBots };
-      label = `Endless · ${d.name}`;
+      const rank = prestigeRank(d.id);
+      label = `Endless · ${d.name}${rank ? ` · Rank ${window.Prestige.ROMAN[rank]}` : ''}`;
       coach = null;
       endlessIndex = run ? run.endlessIndex || 0 : 0;
       const rec = M.endlessRecord(save, d.id);
@@ -425,9 +464,11 @@
     // Hands, results and the bankroll history of this sitting (js/sessionstats.js); Continue keeps them.
     if (window.SessionStats) SessionStats.start(game, run && run.stats);
     // Now and then something happens in the room (js/sceneevents.js).
-    if (window.SceneEvents) window.SceneEvents.start(game, window.Scenarios ? Scenarios.forMode(sceneType, diffId) : null);
+    // An Endless table at a prestige rank shows that rank's scenery (body.dataset.scene); its events stay the base room's.
+    const look = document.body.dataset.scene || null;
+    if (window.SceneEvents) window.SceneEvents.start(game, window.Scenarios ? Scenarios.forMode(sceneType, diffId) : null, look);
     // Pixel effects over the room and the table (js/fxlayer.js): scene life, events, wins and unlocks.
-    if (window.FXLayer) window.FXLayer.start(game, window.Scenarios ? Scenarios.forMode(sceneType, diffId) : null);
+    if (window.FXLayer) window.FXLayer.start(game, window.Scenarios ? Scenarios.forMode(sceneType, diffId) : null, look);
     // Table sounds follow the game, and the scene's music plays (js/gamesounds.js, js/music.js).
     if (window.GameSounds) GameSounds.start(game, window.Scenarios ? Scenarios.forMode(sceneType, diffId) : null);
   }
@@ -499,6 +540,7 @@
         ? `All ${objectives.length} objectives done! Keep going for a high score.`
         : `Objective reached: ${fmt(reached[reached.length - 1])}! Next: ${fmt(objectives[endlessIndex])}.`);
       render();
+      if (last && !g.broke && prestigeRank(d.id) < prestigeMax()) setTimeout(() => { if (game === g) offerPrestige(d); }, 1400);
     }
     if (g.broke) {
       clearRun('endless', d.id);

@@ -5,7 +5,7 @@
    unlocks and the flashes of some events. Everything moves in steps at 18 frames a second, like the cards and chips.
    Effect units: the canvases are 1536x864 and drawn at 4 canvas px per effect px (384x216); one scene pixel is 2
    effect px. Window glass and dealer bitmaps come from js/fxdata.js.
-   ui.js calls FXLayer.start(game, sceneId) / stop() / roundEnd(game); js/sceneevents.js hands its events over with
+   ui.js calls FXLayer.start(game, sceneId, lookId) / stop() / roundEnd(game); js/sceneevents.js hands its events over with
    FXLayer.playEvent(sceneId, eventId); the achievement toast fires 'achievement:toast'. In the stacked layout (phones,
    narrow windows) the layer stays off and the scene events keep their SVG drawings. */
 (function (root) {
@@ -31,7 +31,10 @@
     return (bits[b64] = u);
   }
   const bit = (u, x, y) => !!u && x >= 0 && y >= 0 && x < 192 && y < 108 && (u[(y * 192 + x) >> 3] >> ((y * 192 + x) & 7)) & 1;
-  const isGlass = (id, x, y) => bit(bitmap(D.glass[id]), x, y);
+  // A prestige rank whose window changed shape (js/prestige.js) brings its own glass: look.glass is the open sky,
+  // look.view the whole window minus its bars.
+  let look = null;
+  const isGlass = (id, x, y) => (look && id === scene ? look.glass(x, y) : bit(bitmap(D.glass[id]), x, y));
   const isFrame = (x, y) => bit(bitmap(D.orbitFrame), x, y);
   /** A 192x108 canvas, opaque where keep(x, y), for a sprite mask. */
   function maskCanvas(keep) {
@@ -86,11 +89,13 @@
     for (const v of [5, 10, 20, 50, 100, 250, 500]) { const t = await texOf(svgUrl(PX.chip(v), 14, 14)); if (t) CHIP[v] = t; }
   }
   const textures = {};
-  function sceneMasks(id) {
-    if (textures[id]) return textures[id];
+  function sceneMasks(id, lookId) {
+    const key = lookId || id;
+    if (textures[key]) return textures[key];
     const glass = bitmap(D.glass[id]), dealer = bitmap(D.dealer[id]);
     const t = (c) => { const tx = root.PIXI.Texture.from(c); tx.source.scaleMode = 'nearest'; return tx; };
-    return (textures[id] = { glass: t(maskCanvas((x, y) => bit(glass, x, y))), room: t(maskCanvas((x, y) => !bit(dealer, x, y))) });
+    const inGlass = look ? look.glass : (x, y) => bit(glass, x, y);
+    return (textures[key] = { glass: t(maskCanvas(inGlass)), room: t(maskCanvas((x, y) => !bit(dealer, x, y))) });
   }
 
   // ------------------------------------------------------------- shaking the room (the scene picture, the table and this layer)
@@ -557,12 +562,18 @@ const SCENES = {
     event: 'Solar flare: the portholes flood with light and sparks pour into the room in steps.',
     init() { state.warp = field(30, () => ({ x: rand(-8, 8), y: rand(-8, 8), v: rand(40, 90), c: pick([0xffffff, 0xff9ae0, 0xbfe4ff]) })); },
     draw(L, f) { let g = L.back;
-      [64, 128].forEach((cx) => state.warp.forEach((s, i) => { const x = s.x - ((f * s.v) / 18 / S + i * 3) % 16 + 8; if (x * x + s.y * s.y < 42 && (x + 2) ** 2 + s.y * s.y < 42) { p1(g, (cx + x) * S, (22 + s.y) * S, s.c, 0.85, s.v > 70 ? 4 : 2, 1); } }));
+      if (look && look.pano) {   // Grand Arrival's panorama window: stars stream past the whole glass
+        const [x0, y0, x1, y1] = look.pano;
+        state.warp.forEach((s, i) => { const x = x1 - ((f * s.v) / 18 / S / 2 + i * 13) % (x1 - x0); const y = y0 + ((i * 7) % (y1 - y0)); p1(g, x * S, y * S, s.c, 0.85, s.v > 70 ? 4 : 2, 1); });
+      } else (look && look.ports ? look.ports : [[64, 22], [128, 22]]).forEach(([cx, cy]) => state.warp.forEach((s, i) => { const x = s.x - ((f * s.v) / 18 / S + i * 3) % 16 + 8; if (x * x + s.y * s.y < 42 && (x + 2) ** 2 + s.y * s.y < 42) { p1(g, (cx + x) * S, (cy + s.y) * S, s.c, 0.85, s.v > 70 ? 4 : 2, 1); } }));
       g = L.room; [[11, 17], [181, 17]].forEach(([x, y], i) => { const r = [0, 1, 2, 3, 2, 1][Math.floor(f / 3 + i * 2) % 6]; for (let k = 1; k <= r; k++) { P(g, x - k - 3, y, 0xfff6c0, 0.7); P(g, x + k + 3, y, 0xfff6c0, 0.7); } });
     },
     play() {
-      fx.push({ t: 0, dur: 2.4, layer: 'back', draw(g, t) { const a = [0.9, 0.9, 0.7, 0.5, 0.9, 0.6, 0.4, 0.3, 0.2, 0.1][Math.floor(t * 6)] || 0; [64, 128].forEach((cx) => { for (let y = -7; y <= 7; y++) { const w = Math.floor(Math.sqrt(49 - y * y)); P(g, cx - w, 22 + y, 0xffe9a0, a, w * 2 + 1, 1); } }); } });
-      for (let i = 0; i < 70; i++) { const cx = pick([64, 128]); spawn({ layer: 'front', x: cx * S + rand(-6, 6), y: 22 * S + rand(-6, 6), vx: rand(-60, 60), vy: rand(10, 90), g: 30, life: 1.4 + rand(0, 0.6), age: -rand(0, 0.8), size: 2, color: pick([0xfff6c0, 0xffd75e, 0xffffff]), trail: 2 }); }
+      const ports = look && look.ports ? look.ports : [[64, 22], [128, 22]];
+      fx.push({ t: 0, dur: 2.4, layer: 'back', draw(g, t) { const a = [0.9, 0.9, 0.7, 0.5, 0.9, 0.6, 0.4, 0.3, 0.2, 0.1][Math.floor(t * 6)] || 0;
+        if (look && look.pano) { const [x0, y0, x1, y1] = look.pano; P(g, x0, y0, 0xffe9a0, a, x1 - x0, y1 - y0); return; }
+        ports.forEach(([cx, cy]) => { for (let y = -7; y <= 7; y++) { const w = Math.floor(Math.sqrt(49 - y * y)); P(g, cx - w, cy + y, 0xffe9a0, a, w * 2 + 1, 1); } }); } });
+      for (let i = 0; i < 70; i++) { const [cx, cy] = look && look.pano ? [rand(56, 136), 25] : pick(ports); spawn({ layer: 'front', x: cx * S + rand(-6, 6), y: cy * S + rand(-6, 6), vx: rand(-60, 60), vy: rand(10, 90), g: 30, life: 1.4 + rand(0, 0.6), age: -rand(0, 0.8), size: 2, color: pick([0xfff6c0, 0xffd75e, 0xffffff]), trail: 2 }); }
     },
   },
   mars: {
@@ -587,7 +598,7 @@ const SCENES = {
     event: 'Falling in: rocks spiral into the hole, flash white at the edge and send a ring out.',
     init() { state.disc = field(48, (_, i) => ({ a: (i / 48) * Math.PI * 2, r: rand(26, 33), v: rand(0.06, 0.12) })); },
     draw(L, f) { let g = L.room;
-      state.disc.forEach((d) => { d.a += d.v; const x = 96 + Math.cos(d.a) * d.r, y = 20.5 + Math.sin(d.a) * 2.6, near = Math.cos(d.a) > 0; P(g, x, y, near ? pick([0xffffff, 0xfff6c0]) : pick([0xff8a3a, 0xc83a10]), 0.8); });
+      state.disc.forEach((d) => { d.a += d.v; const x = 96 + Math.cos(d.a) * d.r, y = 20.5 + Math.sin(d.a) * 2.6, near = Math.cos(d.a) > 0; P(g, x, y, near ? pick([0xffffff, 0xfff6c0]) : look && look.white ? pick([0xb080ff, 0xc8a8ff]) : pick([0xff8a3a, 0xc83a10]), 0.8); });
       g = L.back; if (f % 90 === 0) { const a = rand(0, Math.PI * 2); state.fall = { a, r: 34, t: 0 }; }
       if (state.fall) { const s = state.fall; s.t++; s.r -= 0.5; s.a += 0.08; const x = 96 + Math.cos(s.a) * s.r, y = 20 + Math.sin(s.a) * s.r * 0.35; if (s.r < 4) state.fall = null; else { P(g, x, y, 0xffffff); P(g, x - Math.cos(s.a + 0.6), y - Math.sin(s.a + 0.6) * 0.35, 0xbfe4ff, 0.5); } }
     },
@@ -870,7 +881,7 @@ const MORE = {
     { name: 'Someone waves', secret: true, play() {
       // Outside the glass but in front of the moon and the planet: drawn over them, kept off the window frame.
       const FRAME = [0x5a6880, 0x9aa8c0];
-      const c = (x, y) => isGlass('orbit', x, y) || (x >= 57 && x < 135 && y >= 11 && y < 33 && !isFrame(x, y));
+      const c = look ? look.view : (x, y) => isGlass('orbit', x, y) || (x >= 57 && x < 135 && y >= 11 && y < 33 && !isFrame(x, y));
       ev(9.6, 'mid', (g, t) => {
         const ms = t * 1000, p = along([[0, 136, 9], [0.35, 110, 10], [0.65, 108, 10], [0.78, 104, 5], [1, 58, -4]], ms / 9600), x = Math.round(p.x), y = Math.round(p.y);
         spr(g, ms > 3300 && ms < 6300 && Math.floor(ms / 300) % 2 ? ASTRO2_WAVE : ASTRO2, ASTRO2_PAL, x, y, 1, c);
@@ -962,17 +973,29 @@ function place() {   // the back canvas goes into the room picture, the front on
 }
 
 let cur = null;   // { game, scene }
+// A prestige rank (js/prestige.js) keeps its base scene's life and events, fitted to its own window.
+function lookFor(id) {
+  const P = root.Prestige, l = P && P.look(id), r = P ? P.of(id).rank : 0;
+  if (!l && id !== 'horizon_p3') return null;
+  const o = Object.assign({ glass: null, view: null }, l || {});
+  if (!l) { o.glass = (x, y) => bit(bitmap(D.glass[P.of(id).base]), x, y); o.view = o.glass; }
+  if (id === 'liner_p2') o.ports = [[64, 23], [128, 23], [96, 22]];
+  if (id === 'liner_p3') o.pano = [52, 14, 140, 37];
+  if (id === 'horizon_p3') o.white = true;
+  return r ? o : null;
+}
 /** A table opened (ui.js startMode): the layer takes over this scene. */
-async function start(game, sceneId) {
+async function start(game, sceneId, lookId) {
   stop();
   cur = { game, scene: sceneId };
+  look = lookId && lookId !== sceneId ? lookFor(lookId) : null;
   if (!sceneId || !SCENES[sceneId] || !stageOn()) return;
   await boot();
   if (!backApp || !cur || cur.game !== game) return;
   await loadChips();
   if (!cur || cur.game !== game) return;
   scene = sceneId; state = {}; SCENES[scene].init(); life = true;
-  const m = sceneMasks(scene); backMask.texture = m.glass; midMask.texture = m.room;
+  const m = sceneMasks(scene, look && lookId); backMask.texture = m.glass; midMask.texture = m.room;
   place(); show(true);
   running = true; last = root.performance.now(); acc = 0;
   root.requestAnimationFrame(loop);

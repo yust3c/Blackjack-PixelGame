@@ -1215,7 +1215,7 @@
     if (!svgCache[key]) {
       const p = new Painter();
       const sc = SCENES[id];
-      if (stage && sc.room3d) { sc.room3d(p); drawTable3d(p, sc, id); } else { sc.draw(p); if (stage) drawStage(p, sc, id); }
+      if (stage && sc.room3d) { sc.room3d(p); drawTable3d(p, sc, id); if (sc.after3d) sc.after3d(p); } else { sc.draw(p); if (stage) drawStage(p, sc, id); }
       svgCache[key] = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" aria-hidden="true">${p.out.join('')}</svg>`;
     }
     return svgCache[key];
@@ -1362,7 +1362,8 @@
     STAGE,
     forMode,
     apply,
-    applyForMode: (type, difficulty, opts) => apply(forMode(type, difficulty), opts || { intro: true }),
+    // Endless tables show their prestige rank's scenery (js/prestige.js); forMode keeps naming the base room.
+    applyForMode: (type, difficulty, opts) => apply(root.Prestige ? root.Prestige.sceneFor(type, difficulty) : forMode(type, difficulty), opts || { intro: true }),
     clear: () => apply(null),
     svg,
   };

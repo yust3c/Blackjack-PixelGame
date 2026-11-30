@@ -3,7 +3,7 @@
    js/phrases.js, events "fx_<id>"). Each scene also has one ultra-rare secret event.
    Seen events are saved (SaveData.KEYS.sceneevents) and reported with the document event
    'sceneevents:seen' { scene, id, secret, seen, total, secretsSeen, totalSecrets } for the achievements.
-   ui.js calls SceneEvents.start(game, sceneId) in startMode and SceneEvents.stop() in showMenu.
+   ui.js calls SceneEvents.start(game, sceneId, lookId) in startMode and SceneEvents.stop() in showMenu.
    Art is drawn on the scene's own 192x108 grid, in two layers that follow the scene picture: one just over the
    room (things in the room pass behind the dealer and the table) and one over everything (flashes, glare). */
 (function (root) {
@@ -524,7 +524,9 @@
         hole = ` M${ox + b.x} ${oy + b.y}v${b.height}h${b.width}v${-b.height}Z`;
       } catch (e) { /* not rendered */ }
     }
-    const win = (WINDOWS[scene] || []).map((w) => (w[0] === 'c' ? `<circle cx="${w[1]}" cy="${w[2]}" r="${w[3]}"/>` : `<rect x="${w[0]}" y="${w[1]}" width="${w[2]}" height="${w[3]}"/>`)).join('');
+    // a prestige rank whose window changed shape (js/prestige.js) clips to its own window
+    const look = st && st.look && root.Prestige ? root.Prestige.look(st.look) : null;
+    const win = ((look && look.windows) || WINDOWS[scene] || []).map((w) => (w[0] === 'c' ? `<circle cx="${w[1]}" cy="${w[2]}" r="${w[3]}"/>` : `<rect x="${w[0]}" y="${w[1]}" width="${w[2]}" height="${w[3]}"/>`)).join('');
     return `<clipPath id="fx-room" clip-rule="evenodd"><path clip-rule="evenodd" d="M0 0H${W}V44H0Z${hole}"/><rect x="0" y="44" width="46" height="64"/><rect x="146" y="44" width="46" height="64"/></clipPath>
       <clipPath id="fx-win">${win || `<rect width="${W}" height="${H}"/>`}</clipPath>`;
   }
@@ -611,10 +613,11 @@
     schedule(between(EVERY_MS));
   }
 
-  function start(game, sceneId) {
+  // lookId: the scene actually shown, when it is a prestige rank of sceneId (js/prestige.js)
+  function start(game, sceneId, lookId) {
     stop();
     if (!sceneId || !EVENTS[sceneId]) return;
-    st = { game, scene: sceneId, timer: null, current: null };
+    st = { game, scene: sceneId, look: lookId && lookId !== sceneId ? lookId : null, timer: null, current: null };
     schedule(between(FIRST_MS));
   }
   function stop() {
