@@ -812,8 +812,18 @@
     p.rect(0, 58, 24, 2, '#000000', 0.3); p.rect(W - 24, 58, 24, 2, '#000000', 0.3);
   }
 
+  function readablePanel(hex) {
+    const n = parseInt(hex.slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    if (lum < 0.5) return hex;
+    const k = 0.22 / lum;
+    return '#' + c.map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('');
+  }
   function drawTable3d(p, sc, id) {
     const rail = colorOf(sc, 'rail'); const light = colorOf(sc, 'rail-light'); const dark = colorOf(sc, 'rail-dark');
+    // The scoreboard and the chip tray carry light text: on a pale rail (silver, gold, ivory) their fill is a darker
+    // shade of it, so the text stays readable at every table.
+    const panel = readablePanel(rail);
     const { cx, cy, rx, ry, frx, fry, apron } = T3;
     // floor shadow
     for (let y = cy + 2; y <= cy + ry + apron + 3; y++) {
@@ -859,14 +869,14 @@
     const B = BOARD;
     p.rect(B.x0 + 30, 0, 1, B.top, dark); p.rect(B.x1 - 31, 0, 1, B.top, dark);
     p.rect(B.x0, B.top, B.x1 - B.x0, B.bottom - B.top, dark);
-    p.rect(B.x0 + 1, B.top + 1, B.x1 - B.x0 - 2, B.bottom - B.top - 2, rail);
+    p.rect(B.x0 + 1, B.top + 1, B.x1 - B.x0 - 2, B.bottom - B.top - 2, panel);
     p.rect(B.x0 + 1, B.top + 1, B.x1 - B.x0 - 2, 1, light);
     p.rect(B.x0 + 1, B.bottom - 2, B.x1 - B.x0 - 2, 1, dark);
     // the player's chip tray, nearest to the camera
     const Tr = TRAY3;
     p.rect(Tr.x0 - 2, Tr.top - 1, Tr.x1 - Tr.x0 + 4, Tr.bottom - Tr.top + 1, '#000000', 0.3);
     p.rect(Tr.x0, Tr.top, Tr.x1 - Tr.x0, Tr.bottom - Tr.top, dark);
-    p.rect(Tr.x0 + 1, Tr.top + 1, Tr.x1 - Tr.x0 - 2, Tr.bottom - Tr.top - 1, rail);
+    p.rect(Tr.x0 + 1, Tr.top + 1, Tr.x1 - Tr.x0 - 2, Tr.bottom - Tr.top - 1, panel);
     p.rect(Tr.x0 + 1, Tr.top + 1, Tr.x1 - Tr.x0 - 2, 1, light);
     p.rect(Tr.x0 + 26, Tr.top + 2, Tr.x1 - Tr.x0 - 52, 7, dark);
     p.rect(Tr.x0 + 26, Tr.top + 2, Tr.x1 - Tr.x0 - 52, 1, '#000000', 0.4);
