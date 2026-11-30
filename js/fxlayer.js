@@ -978,7 +978,9 @@ function lookFor(id) {
   const P = root.Prestige, l = P && P.look(id), r = P ? P.of(id).rank : 0;
   if (!l && id !== 'horizon_p3') return null;
   const o = Object.assign({ glass: null, view: null }, l || {});
-  if (!l) { o.glass = (x, y) => bit(bitmap(D.glass[P.of(id).base]), x, y); o.view = o.glass; }
+  const baseGlass = (x, y) => bit(bitmap(D.glass[P.of(id).base]), x, y);
+  if (!l) { o.glass = baseGlass; o.view = o.glass; }
+  if (l && l.cutout) { o.glass = (x, y) => baseGlass(x, y) && !l.cutout(x, y); o.view = o.glass; }
   if (id === 'liner_p2') o.ports = [[64, 23], [128, 23], [96, 22]];
   if (id === 'liner_p3') o.pano = [52, 14, 140, 37];
   if (id === 'horizon_p3') o.white = true;

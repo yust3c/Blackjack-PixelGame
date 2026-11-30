@@ -125,6 +125,8 @@
       p.rect(sx + 14, sy + 2, 8, 1, '#5a6880'); p.rect(sx, sy + 1, 12, 3, '#e8ecf4'); p.rect(sx + 12, sy + 2, 2, 1, '#e8ecf4');
       p.rect(sx - 2, sy + 2, 2, 1, '#e8ecf4'); p.rect(sx + 3, sy, 5, 1, '#bfc8d8'); p.rect(sx + 3, sy + 4, 5, 1, '#bfc8d8'); p.rect(sx + 1, sy + 3, 11, 1, '#9aa8c0');
       p.px(sx + 1, sy + 2, '#3fe0e0'); p.px(sx + 2, sy + 2, '#3fe0e0'); p.g('sc-blink', () => p.px(sx + 11, sy + 1, '#ff3a2a'));
+      // the window bars stay in front of the sunrise and the shuttle: both are outside
+      for (let x = 76; x < 134; x += 19) p.rect(x, 11, 1, 22, '#5a6880');
       p.rect(57, 33, 78, 1, '#ffd27a'); p.rect(BW.x0, 36, BW.x1 - BW.x0, 1, '#ffb347', 0.8);
       sideWalls(p, { upper: ['#3a3440', '#342f3a'], rail: '#ffb347', lower: '#221e28', seam: '#1a1620', ceilingEdge: '#ffb347' });
       ceilingBulbs(p, ['#ffd75e', '#ffb347', '#fff4d0']);
@@ -577,13 +579,16 @@
   const CROWN = '<g transform="translate(84 24)"><rect x="9" y="1" width="6" height="2" fill="#ffd75e"/><rect x="9" y="0" width="1" height="1" fill="#ffd75e"/><rect x="11" y="-1" width="2" height="2" fill="#ffd75e"/><rect x="14" y="0" width="1" height="1" fill="#ffd75e"/><rect x="11" y="1" width="2" height="1" fill="#ff3ac8"/><rect x="11" y="-1" width="1" height="1" fill="#fff4d0"/></g>';
 
   // ======================================================== window glass, for the effects layer and the scene events
-  // Only the ranks whose window changes shape: the others keep their base scene's glass.
+  // Only the ranks whose window changes: the others keep their base scene's glass. A cutout is a solid thing added in front of
+  // the base window (the glass stays the base scene's, minus the cutout).
   // view: the whole window minus its bars; glass: only the open sky (planets and ground stay solid).
   const moonHz = (() => { const n = vnoise(21, 5); const a = {}; for (let x = 56; x < 136; x++) a[x] = 25 + Math.round(Math.sin(x / 11) * 1.5 + n(x, 0) * 2); return a; })();
   const inDisc = (x, y, cx, cy, r) => (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 < r * r;
   const goldRing = (x, y) => { const t = (x + 0.5 - 112) / 34; if (Math.abs(t) >= 1) return false; const h = 7 * Math.sqrt(1 - t * t); const tilt = (x - 112) * 0.09; return [Math.round(23 + h + tilt), Math.round(23 - h + tilt)].some((ry) => y >= ry && y <= ry + 1); };
   const giant = (x, y) => { const dx = x + 0.5 - 120; const dy = y + 0.5 - 27; if (dx * dx + dy * dy < 121) return true; const rx = (dx + dy * 0.8) / 22; const ry = (dy - dx * 0.15) / 4.2; const rd = Math.sqrt(rx * rx + ry * ry); return rd > 0.72 && rd < 1.02; };
   const LOOKS = {
+    // Orbital Sunrise keeps the base window; only the docked shuttle is solid (cut out of the base scene's glass)
+    orbit_p1: { cutout: (x, y) => x >= 102 && x < 126 && y >= 14 && y < 19 },
     orbit_p2: {
       view: (x, y) => x >= 56 && x < 136 && y >= 9 && y < 35 && ![76, 96, 116].includes(x),
       sky: (x, y) => y < moonHz[x] && !inDisc(x, y, 112, 15, 7.5),
@@ -605,7 +610,7 @@
       windows: [[52, 14, 88, 23]],
     },
   };
-  Object.values(LOOKS).forEach((l) => { const v = l.view; const s = l.sky; l.glass = (x, y) => v(x, y) && s(x, y); });
+  Object.values(LOOKS).forEach((l) => { if (l.cutout) return; const v = l.view; const s = l.sky; l.glass = (x, y) => v(x, y) && s(x, y); });
 
   // ======================================================== registering the twelve scenes
   const T = root.Scenarios; const D = root.ScenarioDealers;
