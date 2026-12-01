@@ -821,6 +821,10 @@
   function renderControls() {
     const c = $('controls');
     const hints = coach && coach.hints;
+    // On the stage's 3/4 view the controls sit in the casino's actions panel (js/actionpanel.js).
+    const AP = window.ActionPanel && window.ActionPanel.active() ? window.ActionPanel : null;
+    if (!AP && window.ActionPanel) window.ActionPanel.clear(c);
+    const panel = (left, middle, screen, extra) => AP.render(c, Object.assign({ left, middle, screen, format: fmt }, extra));
     if (game.phase === 'betting') {
       const players = game.playerSeats();
       if (selectedSeat === null || !game.seats[selectedSeat] || game.seats[selectedSeat].type !== 'player') {
@@ -828,6 +832,11 @@
       }
       const problem = game.dealProblem();
       if (selectedSeat === null) {
+        if (AP) {
+          panel({ label: 'Betting', amount: null, key: null }, '<p class="ap-hint">Click <strong>Sit</strong> on a seat to join the table.</p>',
+            { label: 'Table', msg: problem, lamp: true });
+          return;
+        }
         c.innerHTML = `<p class="hint">Click <strong>Sit</strong> on a seat to join the table.</p>`;
         return;
       }
@@ -839,10 +848,7 @@
       }).join('');
       const withBets = players.filter((s) => s.bet > 0).length;
       const can = rebetCheck();
-      c.innerHTML = `
-        <div class="betting-for">Betting on seat ${seat.index + 1}: <strong>${fmt(seat.bet)}</strong>
-          ${players.length > 1 ? '<span class="hint">(click one of your seats to switch)</span>' : ''}</div>
-        <div class="chip-rack">${chips}</div>
+      const buttons = `
         <div class="row bet-actions">
           <button class="btn btn-ghost btn-small" data-undo ${undoStack.length ? '' : 'disabled'} title="Undo the last change to your bets">Undo <kbd>U</kbd></button>
           <button class="btn btn-ghost btn-small" data-clear ${seat.bet ? '' : 'disabled'} title="Clear this seat's bet">Clear <kbd>C</kbd></button>
@@ -850,7 +856,19 @@
           <button class="btn btn-ghost btn-small" data-rebet="1" ${can.one ? '' : 'disabled'} title="Bet the same as last hand">Rebet <kbd>R</kbd></button>
           <button class="btn btn-ghost btn-small" data-rebet="2" ${can.two ? '' : 'disabled'} title="Bet double what you bet last hand (Shift+R)">Rebet ×2</button>
           <button class="btn btn-primary" data-deal ${problem ? 'disabled' : ''}>Deal <kbd>Enter</kbd></button>
-        </div>
+        </div>`;
+      if (AP) {
+        const n = game.betsOnTable();
+        panel({ label: `Betting · seat ${seat.index + 1}`, amount: seat.bet, key: `bet${seat.index}`, sub: players.length > 1 ? 'Click one of your seats to switch' : '' },
+          `<div class="chip-rack">${chips}</div>${buttons}`,
+          { label: 'Table', msg: problem || `${n} bets on the table. Yours: <b>${fmt(game.totalPlayerBets())}</b>. Ready to deal.`, lamp: !!problem },
+          { ready: !problem });
+        return;
+      }
+      c.innerHTML = `
+        <div class="betting-for">Betting on seat ${seat.index + 1}: <strong>${fmt(seat.bet)}</strong>
+          ${players.length > 1 ? '<span class="hint">(click one of your seats to switch)</span>' : ''}</div>
+        <div class="chip-rack">${chips}</div>${buttons}
         ${problem ? `<p class="hint">${problem}</p>` : ''}`;
       return;
     }
@@ -862,17 +880,43 @@
       const rec = (yes) => (hints && take === yes ? ' recommended' : '');
       const yes = hand.natural ? 'Even money' : `Insurance ${fmt(hand.bet / 2)}`;
       const no = hand.natural ? 'No, play it' : 'No insurance';
-      c.innerHTML = `<div class="row actions">
+      const row = `<div class="row actions">
         <button class="btn act${rec(true)}" data-ins="${i}" data-take="1">${yes} <kbd>I</kbd></button>
         <button class="btn act btn-ghost${rec(false)}" data-ins="${i}" data-take="0">${no} <kbd>N</kbd></button></div>`;
+      if (AP) {
+        panel({ label: `Seat ${i + 1} · insurance`, amount: hand.bet, key: `hand${i}-0` }, row,
+          { label: 'Dealer', msg: hand.natural ? 'Blackjack! The dealer shows an <b>Ace</b>. Even money pays 1 to 1 now.' : 'The dealer shows an <b>Ace</b>. Insurance pays 2 to 1.' },
+          { popKey: `ins${i}-${game.handNumber}` });
+        return;
+      }
+      c.innerHTML = row;
       return;
     }
     if (myTurn()) {
       const a = game.availableActions(game.active.seat, game.active.hand);
       const rec = hints ? recommendedAction() : null;
       const btn = (key, k) => `<button class="btn act${rec === key ? ' recommended' : ''}" data-act="${key}" ${a[key] ? '' : 'disabled'}>${ACTION_LABEL[key]} <kbd>${k}</kbd></button>`;
-      c.innerHTML = `<div class="row actions">
+      const row = `<div class="row actions">
         ${btn('hit', 'H')}${btn('stand', 'S')}${btn('double', 'D')}${btn('split', 'P')}${btn('surrender', 'R')}</div>`;
+      if (AP) {
+        const { seat: si, hand: hi } = game.active;
+        const hands = game.seats[si].hands;
+        const v = BJ.handValue(hands[hi].cards);
+        const up = game.dealerUpCard();
+        panel({ label: `Seat ${si + 1} · your turn`, amount: hands[hi].bet, key: `hand${si}-${hi}`, sub: `Hand ${hi + 1} of ${hands.length}` }, row,
+          { label: 'Your hand', msg: `You have <b>${v.soft ? 'soft ' : ''}${v.total}</b>.${up ? ` The dealer shows <b>${AP.cardName(up)}</b>.` : ''}` },
+          { popKey: `turn${si}-${hi}-${game.handNumber}` });
+        return;
+      }
+      c.innerHTML = row;
+      return;
+    }
+    if (AP) {
+      const mine = game.playerSeats().reduce((sum, s) => sum + s.hands.reduce((t, h) => t + h.bet, 0), 0);
+      const who = game.active && game.seats[game.active.seat];
+      const msg = game.phase === 'dealer' ? "Dealer's turn." : game.phase === 'dealing' ? 'Dealing the cards.'
+        : who && who.name ? `${who.name} is playing.` : 'Hand in play.';
+      panel({ label: 'Your bets', amount: mine, key: `round${game.handNumber}`, sub: 'Hand in play' }, '<div class="ap-dots"><i>···</i></div>', { label: 'Dealer', msg });
       return;
     }
     c.innerHTML = '<p class="hint dots">· · ·</p>';
@@ -1240,5 +1284,8 @@
   if (window.Prefs) window.Prefs.onChange(() => { if (game) { game.delay = window.Prefs.delay(); game.botPace = window.Prefs.botPace(); } });
 
   window.__blackjack = () => game; // handy for debugging in the browser console
+  // The actions panel only exists on the stage's 3/4 view: redraw the controls when the layout or the scene changes.
+  new MutationObserver(() => { if (game && $('game') && !$('game').hidden) renderControls(); })
+    .observe(document.body, { attributes: true, attributeFilter: ['data-view', 'data-scene'] });
   showMenu();
 })();

@@ -1,0 +1,281 @@
+/* The actions panel on the stage (3/4 view): a solid console nearest the camera, with its own look in every casino
+   (data-look = the base scene; prestige ranks reuse it in their own colours through the scene's CSS variables).
+   Left plate: seat and bet. Middle: chips and buttons. Right: a screen with the table's messages.
+   js/actionpanel.js builds the frame around ui.js's buttons. Nothing here is see-through: disabled buttons and chips
+   turn flat and dark instead of fading. All motion is stepped. Looping animations take their delay from --ap-t
+   (ms since the page loaded) so they run on smoothly when the panel's contents are redrawn. */
+#controls.ap {
+  --ap-face: var(--rail); --ap-edge: #08080c; --ap-hi: var(--rail-light); --ap-lo: var(--rail-dark);
+  --ap-plate: #0b0f0a; --ap-plate-edge: #000; --ap-plate-hi: #1a1f18; --ap-plate-ink: #fbf6e6; --ap-plate-lab: var(--gold); --ap-plate-sub: #b8b0a0;
+  --ap-screen: #08080c; --ap-screen-ink: #ffb030; --ap-screen-lab: #ff5a3a; --ap-scan: rgba(0, 0, 0, 0.35);
+  --ap-slot: var(--felt-dark); --ap-slot-edge: #000;
+  --ap-btn: #fbf6e6; --ap-btn-ink: #20202a; --ap-btn-edge: #20202a; --ap-btn-sh: #cfc6a8; --ap-btn-hov: #ffffff; --ap-kbd: #8a8270;
+  --ap-go: var(--gold); --ap-go-ink: #20202a; --ap-go-sh: #c99a1e; --ap-go-hov: #ffe58a;
+  --ap-off: #2a2a30; --ap-off-ink: #6a6a72; --ap-off-edge: #121216;
+  --ap-amount: var(--gold); --ap-rivet: #e0b050;
+  position: absolute; left: 296px; top: 752px; width: 944px; height: 112px; min-height: 0; margin: 0; box-sizing: border-box;
+  display: grid; grid-template-columns: 196px minmax(0, 1fr) 196px; gap: 10px; padding: 10px 12px 8px;
+  justify-content: stretch; align-items: stretch;
+  background: var(--ap-face); color: var(--ap-plate-ink);
+  box-shadow: inset 0 0 0 2px var(--ap-edge), inset 0 4px 0 2px var(--ap-hi), inset 0 -4px 0 2px var(--ap-lo), 0 -2px 0 0 rgba(0, 0, 0, 0.45), 6px 0 0 0 rgba(0, 0, 0, 0.35), -6px 0 0 0 rgba(0, 0, 0, 0.35);
+  font-family: var(--font-text);
+}
+#controls.ap * { box-sizing: border-box; }
+/* rivets in the four corners */
+#controls.ap::before { content: ""; position: absolute; left: 4px; top: 6px; width: 4px; height: 4px; background: var(--ap-rivet);
+  box-shadow: 932px 0 var(--ap-rivet), 0 96px var(--ap-rivet), 932px 96px var(--ap-rivet); pointer-events: none; }
+#controls.ap::after { content: none; }
+#controls.ap .ap-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+#controls.ap .ap-fx::before, #controls.ap .ap-fx::after { content: none; position: absolute; pointer-events: none; }
+#controls.ap > .ap-plate, #controls.ap > .ap-mid { position: relative; z-index: 1; }
+
+/* side plates */
+#controls.ap .ap-plate { position: relative; min-width: 0; overflow: hidden; padding: 7px 10px 6px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  background: var(--ap-plate); box-shadow: inset 0 0 0 2px var(--ap-plate-edge), inset 2px 2px 0 2px var(--ap-plate-hi); }
+#controls.ap .ap-lab { font-family: var(--font-pixel); font-size: 7px; line-height: 10px; letter-spacing: 1px; color: var(--ap-plate-lab); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#controls.ap .ap-amount { font-family: var(--font-pixel); font-size: 18px; line-height: 22px; color: var(--ap-amount); white-space: nowrap; }
+#controls.ap .ap-sub { font-size: 16px; line-height: 15px; color: var(--ap-plate-sub); }
+#controls.ap .ap-screen { background: var(--ap-screen); color: var(--ap-screen-ink); justify-content: flex-start; padding-top: 8px; }
+#controls.ap .ap-screen::after { content: ""; position: absolute; inset: 2px; background: repeating-linear-gradient(0deg, var(--ap-scan) 0 1px, transparent 1px 3px); pointer-events: none; }
+#controls.ap .ap-screen .ap-lab { color: var(--ap-screen-lab); }
+#controls.ap .ap-msg { font-size: 17px; line-height: 16px; overflow-wrap: anywhere; }
+#controls.ap .ap-msg.long { font-size: 16px; line-height: 15px; }
+#controls.ap .ap-msg b { font-weight: normal; color: var(--ap-amount); }
+#controls.ap .ap-msg .cur { display: inline-block; width: 7px; height: 12px; margin-left: 1px; vertical-align: -1px; background: currentColor; animation: apblink 0.5s steps(1) infinite; }
+@keyframes apblink { 50% { visibility: hidden; } }
+#controls.ap .ap-lamp { display: none; }
+
+/* middle */
+#controls.ap .ap-mid { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+#controls.ap .ap-hint { margin: 0; padding: 8px 14px; font-size: 20px; color: var(--ap-plate-ink); text-align: center; background: var(--ap-plate); box-shadow: inset 0 0 0 2px var(--ap-plate-edge); }
+#controls.ap .ap-hint strong { color: var(--ap-amount); font-weight: normal; }
+#controls.ap .chip-rack { display: flex; flex-wrap: nowrap; gap: 10px; justify-content: center; padding: 3px 14px 2px; background: var(--ap-slot);
+  box-shadow: inset 0 0 0 2px var(--ap-slot-edge), inset 0 4px 0 2px rgba(0, 0, 0, 0.45); }
+#controls.ap .row { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: nowrap; margin: 0; }
+#controls.ap .row.actions { gap: 8px; }
+
+#controls.ap .chip-btn { position: relative; width: 40px; height: 40px; gap: 0; opacity: 1; }
+#controls.ap .chip-btn .px-chip { width: 40px; height: 40px; display: block; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6)); }
+#controls.ap .chip-btn span { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-pixel); font-size: 7px; color: #fff; pointer-events: none;
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 0 #000; }
+#controls.ap .chip-btn:hover:not(:disabled) .px-chip, #controls.ap .chip-btn:focus-visible .px-chip, #controls.ap .chip-btn.active-chip .px-chip { transform: translateY(-3px); }
+#controls.ap .chip-btn.active-chip > span { color: var(--gold); }
+#controls.ap .chip-btn:disabled { opacity: 1; cursor: not-allowed; }
+#controls.ap .chip-btn:disabled .px-chip { filter: grayscale(1) brightness(0.42); transform: none; }
+#controls.ap .chip-btn:disabled > span { color: #8a8a8a; }
+
+#controls.ap .btn { font-family: var(--font-pixel); font-size: 7px; line-height: 1; white-space: nowrap; width: auto; min-width: 0; border: 0; cursor: pointer;
+  padding: 8px 8px 11px; min-height: 28px; background: var(--ap-btn); color: var(--ap-btn-ink); opacity: 1; animation: none;
+  box-shadow: inset 0 0 0 2px var(--ap-btn-edge), inset 0 -4px 0 2px var(--ap-btn-sh); }
+#controls.ap .btn kbd { font-family: inherit; font-size: 7px; color: var(--ap-kbd); opacity: 1; margin-left: 4px; }
+#controls.ap .btn:hover:not(:disabled), #controls.ap .btn:focus-visible { background: var(--ap-btn-hov); }
+#controls.ap .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 0 0 2px var(--ap-btn-edge), inset 0 -2px 0 2px var(--ap-btn-sh); }
+#controls.ap .btn-primary, #controls.ap .btn.recommended { font-size: 9px; padding: 9px 12px 12px; min-height: 32px; background: var(--ap-go); color: var(--ap-go-ink);
+  box-shadow: inset 0 0 0 2px var(--ap-btn-edge), inset 0 -4px 0 2px var(--ap-go-sh); }
+#controls.ap .btn-primary kbd, #controls.ap .btn.recommended kbd { color: var(--ap-go-ink); }
+#controls.ap .btn-primary:hover:not(:disabled), #controls.ap .btn.recommended:hover:not(:disabled) { background: var(--ap-go-hov); }
+#controls.ap .btn.act { font-size: 9px; min-width: 0; min-height: 40px; padding: 12px 10px 15px; }
+#controls.ap .btn.act kbd { font-size: 8px; }
+#controls.ap .btn:disabled { cursor: not-allowed; background: var(--ap-off); color: var(--ap-off-ink); box-shadow: inset 0 0 0 2px var(--ap-off-edge), inset 0 -4px 0 2px var(--ap-off-edge); transform: none; }
+#controls.ap .btn:disabled kbd { color: var(--ap-off-ink); }
+#controls.ap .ap-dots { font-family: var(--font-pixel); font-size: 12px; line-height: 12px; color: var(--ap-amount); background: var(--ap-plate); padding: 8px 6px 8px 14px; box-shadow: inset 0 0 0 2px var(--ap-plate-edge); letter-spacing: 8px; }
+#controls.ap .ap-dots i { font-style: normal; display: inline-block; animation: apdots 1.2s steps(3) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes apdots { 0% { clip-path: inset(0 66% 0 0); } 100% { clip-path: inset(0); } }
+
+/* prestige rank pips on the top edge, glinting now and then */
+#controls.ap .ap-pips { position: absolute; left: 50%; top: -6px; z-index: 3; transform: translateX(-50%); display: flex; gap: 6px; padding: 3px 6px; background: var(--ap-edge); }
+#controls.ap .ap-pips i { width: 6px; height: 6px; background: var(--gold); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.3); animation: appip 4s steps(1) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap .ap-pips i:nth-child(2) { animation-delay: calc(0.12s - var(--ap-t, 0ms)); }
+#controls.ap .ap-pips i:nth-child(3) { animation-delay: calc(0.24s - var(--ap-t, 0ms)); }
+@keyframes appip { 0%, 4% { background: #ffffff; } 5%, 100% { background: var(--gold); } }
+
+/* ---------- one-shot moments (js/actionpanel.js adds the classes only when something changes) ---------- */
+#controls.ap .row.actions.pop .btn { animation: appop 0.24s steps(3) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes appop { 0% { transform: translateY(10px); clip-path: inset(100% 0 0 0); } 34% { transform: translateY(4px); clip-path: inset(40% 0 0 0); } 67% { transform: translateY(-2px); clip-path: inset(0); } 100% { transform: none; } }
+#controls.ap .ap-amount.tick { animation: aptick 0.18s steps(2); }
+@keyframes aptick { 50% { transform: translateY(-3px); } }
+#controls.ap .chip-btn.bounce .px-chip { animation: apbounce 0.36s steps(4); }
+@keyframes apbounce { 0% { transform: translateY(-3px); } 25% { transform: translateY(-9px); } 50% { transform: translateY(-5px); } 75% { transform: translateY(-1px); } 100% { transform: translateY(-3px); } }
+#controls.ap .btn-primary.ready { animation: appulse 0.8s steps(1) 3; animation-delay: var(--ap-ready, 0ms); }
+@keyframes appulse { 0% { outline: 2px solid var(--ap-go); outline-offset: 2px; } 33% { outline: 2px solid var(--ap-go); outline-offset: 4px; } 66%, 100% { outline: 2px solid transparent; outline-offset: 0; } }
+
+/* ================= the eight looks ================= */
+/* THE CORNER: walnut planks, brass rivets, cream labels, an LED board like the OPEN sign, marquee bulbs */
+#controls.ap[data-look="corner"] {
+  --ap-face: repeating-linear-gradient(90deg, #5a3018 0 46px, #3a1d0c 46px 48px, #522b15 48px 94px, #3a1d0c 94px 96px);
+  --ap-hi: #9a5a2c; --ap-lo: #2a1408; --ap-rivet: #e0b050;
+  --ap-plate: #efe3c2; --ap-plate-edge: #3a1d0c; --ap-plate-hi: #fff8e0; --ap-plate-ink: #3a1d0c; --ap-plate-lab: #b02a3a; --ap-amount: #b02a3a; --ap-plate-sub: #6b4a2a;
+  --ap-screen: #1a0806; --ap-screen-ink: #ff6a3a; --ap-screen-lab: #ffb030;
+  --ap-off: #4a2a16; --ap-off-ink: #8a6040; --ap-off-edge: #2a1408;
+}
+#controls.ap[data-look="corner"] .ap-screen .ap-msg b { color: #ffd75e; }
+#controls.ap[data-look="corner"] .ap-fx::before, #controls.ap[data-look="corner"] .ap-fx::after { content: ""; left: 24px; right: 24px; height: 4px;
+  background: repeating-linear-gradient(90deg, #ffe08a 0 4px, transparent 4px 12px, #7a4a1c 12px 16px, transparent 16px 24px, #7a4a1c 24px 28px, transparent 28px 36px);
+  animation: apchase 0.9s steps(3) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap[data-look="corner"] .ap-fx::before { top: 3px; }
+#controls.ap[data-look="corner"] .ap-fx::after { bottom: 2px; animation-direction: reverse; }
+@keyframes apchase { from { background-position: 0 0; } to { background-position: 36px 0; } }
+#controls.ap[data-look="corner"] .ap-screen .ap-msg { animation: apled 5s steps(1) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes apled { 0%, 90% { color: #ff6a3a; } 91% { color: #8a2a14; } 92% { color: #ff6a3a; } 94% { color: #b03a1c; } 95%, 100% { color: #ff6a3a; } }
+
+/* GRAND HOTEL: black lacquer, double gold rules, deco corners, a gold shine sweeping along the rules */
+#controls.ap[data-look="deco"] {
+  --ap-face: #0d0d12; --ap-edge: #e9d27a; --ap-hi: #1a1a22; --ap-lo: #050508; --ap-rivet: transparent;
+  --ap-plate: var(--bg); --ap-plate-edge: #e9d27a; --ap-plate-hi: #0d0d12; --ap-plate-ink: #f4ead0; --ap-plate-lab: #e9d27a; --ap-amount: #ffe08a; --ap-plate-sub: #b8b0a0;
+  --ap-screen: #0b1226; --ap-screen-ink: #f4ead0; --ap-screen-lab: #e9d27a; --ap-scan: rgba(0, 0, 0, 0.15);
+  --ap-slot-edge: #e9d27a;
+  --ap-btn: #0d0d12; --ap-btn-ink: #e9d27a; --ap-btn-edge: #e9d27a; --ap-btn-sh: #3a3220; --ap-btn-hov: #22201a; --ap-kbd: #8a7a4a;
+  --ap-go: #e9d27a; --ap-go-ink: #0d0d12; --ap-go-sh: #a88a3a; --ap-go-hov: #fff0b0;
+  --ap-off: #16161c; --ap-off-ink: #4a4636; --ap-off-edge: #3a3628;
+  box-shadow: inset 0 0 0 2px #e9d27a, inset 0 0 0 4px #0d0d12, inset 0 0 0 6px #8a7a4a, 0 -2px 0 0 rgba(0, 0, 0, 0.45), 6px 0 0 0 rgba(0, 0, 0, 0.35), -6px 0 0 0 rgba(0, 0, 0, 0.35);
+}
+#controls.ap[data-look="deco"]::before { left: 6px; top: 6px; width: 14px; height: 14px; background: none; box-shadow: none; border-left: 2px solid #e9d27a; border-top: 2px solid #e9d27a; }
+#controls.ap[data-look="deco"]::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; border-right: 2px solid #e9d27a; border-bottom: 2px solid #e9d27a; pointer-events: none; }
+#controls.ap[data-look="deco"] .ap-plate { box-shadow: inset 0 0 0 2px #e9d27a, inset 0 0 0 4px #0d0d12, inset 0 0 0 5px #6a5a30; }
+#controls.ap[data-look="deco"] .ap-lab::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 7px 0 1px; background: #e9d27a; transform: rotate(45deg); vertical-align: 2px; }
+#controls.ap[data-look="deco"] .ap-fx::before, #controls.ap[data-look="deco"] .ap-fx::after { content: ""; width: 64px; height: 2px; left: -80px;
+  background: linear-gradient(90deg, #e9d27a 0 16px, #fff8d8 16px 48px, #e9d27a 48px 64px); animation: apsweep 6s steps(40) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap[data-look="deco"] .ap-fx::before { top: 0; }
+#controls.ap[data-look="deco"] .ap-fx::after { bottom: 0; animation-delay: calc(0.3s - var(--ap-t, 0ms)); }
+@keyframes apsweep { 0% { transform: translateX(0); } 25%, 100% { transform: translateX(1100px); } }
+#controls.ap[data-look="deco"] .ap-plate::before { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 100%; background: #fff8d8; z-index: 2;
+  transform: translateX(-4px); animation: apsweepv 6s steps(24) infinite; animation-delay: calc(0.6s - var(--ap-t, 0ms)); }
+@keyframes apsweepv { 0% { transform: translateX(-4px); } 15%, 100% { transform: translateX(200px); } }
+
+/* NEON: night chrome with pink and cyan tubes that buzz and drop out, a scrolling synthwave screen */
+#controls.ap[data-look="neon"] {
+  --ap-face: #120a24; --ap-edge: #ff4fb8; --ap-hi: #2a1640; --ap-lo: #08040f; --ap-rivet: #3fe0e0;
+  --ap-plate: #0a0614; --ap-plate-edge: #3fe0e0; --ap-plate-hi: #1a0e30; --ap-plate-ink: #e0f8ff; --ap-plate-lab: #3fe0e0; --ap-amount: #ffd75e; --ap-plate-sub: #9a8ac0;
+  --ap-screen: #0a0614; --ap-screen-ink: #ff9ad6; --ap-screen-lab: #3fe0e0; --ap-scan: rgba(255, 79, 184, 0.08);
+  --ap-slot: #0a0614; --ap-slot-edge: #ff4fb8;
+  --ap-btn: #1a1030; --ap-btn-ink: #ff9ad6; --ap-btn-edge: #ff4fb8; --ap-btn-sh: #0a0614; --ap-btn-hov: #2a1848; --ap-kbd: #9a5a8a;
+  --ap-go: #3fe0e0; --ap-go-ink: #0a0614; --ap-go-sh: #1a8a9a; --ap-go-hov: #9ff8ff;
+  --ap-off: #140c22; --ap-off-ink: #4a3a60; --ap-off-edge: #2a1a40;
+  --ap-tube: inset 0 0 0 2px #ff4fb8, inset 0 0 0 4px rgba(255, 79, 184, 0.35), inset 0 0 0 6px #120a24, inset 0 0 0 8px rgba(63, 224, 224, 0.5), 0 0 0 2px rgba(255, 79, 184, 0.35), 0 0 0 4px rgba(255, 79, 184, 0.15), 6px 0 0 0 rgba(0, 0, 0, 0.35), -6px 0 0 0 rgba(0, 0, 0, 0.35);
+  --ap-tube-off: inset 0 0 0 2px #4a1a3a, inset 0 0 0 4px #1a0a24, inset 0 0 0 6px #120a24, inset 0 0 0 8px rgba(63, 224, 224, 0.5), 6px 0 0 0 rgba(0, 0, 0, 0.35), -6px 0 0 0 rgba(0, 0, 0, 0.35);
+  box-shadow: var(--ap-tube); animation: aptube 7s steps(1) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms));
+}
+@keyframes aptube { 0%, 86% { box-shadow: var(--ap-tube); } 87%, 88%, 91% { box-shadow: var(--ap-tube-off); } 89%, 90%, 92%, 100% { box-shadow: var(--ap-tube); } }
+#controls.ap[data-look="neon"] .ap-plate { box-shadow: inset 0 0 0 2px var(--ap-plate-edge), inset 0 0 0 4px rgba(63, 224, 224, 0.25); }
+#controls.ap[data-look="neon"] .ap-plate:not(.ap-screen) { animation: aptube2 5.3s steps(1) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes aptube2 { 0%, 70% { box-shadow: inset 0 0 0 2px #3fe0e0, inset 0 0 0 4px rgba(63, 224, 224, 0.25); } 71%, 73% { box-shadow: inset 0 0 0 2px #1a4a50; } 72%, 74%, 100% { box-shadow: inset 0 0 0 2px #3fe0e0, inset 0 0 0 4px rgba(63, 224, 224, 0.25); } }
+#controls.ap[data-look="neon"] .ap-screen { box-shadow: inset 0 0 0 2px #ff4fb8, inset 0 0 0 4px rgba(255, 79, 184, 0.25); }
+#controls.ap[data-look="neon"] .ap-screen::before { content: ""; position: absolute; left: 2px; right: 2px; bottom: 2px; height: 26px; z-index: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 79, 184, 0.45) 0 2px, transparent 2px 8px); animation: apgrid 0.8s steps(4) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes apgrid { from { background-position: 0 0; } to { background-position: 0 8px; } }
+#controls.ap[data-look="neon"] .ap-screen > * { position: relative; z-index: 1; }
+#controls.ap[data-look="neon"] .ap-amount { text-shadow: 2px 0 0 #ff4fb8; }
+#controls.ap[data-look="neon"] .chip-rack { background: #0a0614 repeating-linear-gradient(90deg, rgba(255, 79, 184, 0.25) 0 1px, transparent 1px 22px); }
+
+/* VIP: black leather, tufted velvet plates, gold piping with a glint running round it */
+#controls.ap[data-look="vip"] {
+  --ap-face: #141018; --ap-edge: #050407; --ap-hi: var(--rail-light); --ap-lo: #050407; --ap-rivet: var(--rail-light);
+  --ap-plate: #2a1640; --ap-plate-edge: var(--rail-light); --ap-plate-hi: #3a2058; --ap-plate-ink: #f4ead0; --ap-plate-lab: var(--rail-light); --ap-amount: #ffe08a; --ap-plate-sub: #c0a8d0;
+  --ap-screen: #08070b; --ap-screen-ink: #ffe08a; --ap-screen-lab: var(--rail-light); --ap-scan: rgba(0, 0, 0, 0.2);
+  --ap-slot-edge: var(--rail-light);
+  --ap-btn: #1a141f; --ap-btn-ink: #f4ead0; --ap-btn-edge: var(--rail-light); --ap-btn-sh: #050407; --ap-btn-hov: #2a2030; --ap-kbd: #8a7a5a;
+  --ap-go: var(--rail-light); --ap-go-ink: #141018; --ap-go-sh: #7a5a20; --ap-go-hov: #ffe08a;
+  --ap-off: #100c14; --ap-off-ink: #4a4050; --ap-off-edge: #2a2230;
+}
+#controls.ap[data-look="vip"] .ap-plate:not(.ap-screen) { background-color: #2a1640; background-size: 16px 16px;
+  background-image: linear-gradient(45deg, transparent 46%, #1a0c2c 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #1a0c2c 46% 54%, transparent 54%); }
+#controls.ap[data-look="vip"] .ap-plate:not(.ap-screen) > * { position: relative; z-index: 1; text-shadow: 2px 2px 0 #1a0c2c; }
+#controls.ap[data-look="vip"] .ap-fx::before { content: ""; width: 10px; height: 2px; background: #fff4d0; top: 0; left: 0; animation: aprun 5s steps(60) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes aprun { 0% { transform: translate(0, 0); } 45% { transform: translate(934px, 0); } 50% { transform: translate(934px, 110px); } 95% { transform: translate(0, 110px); } 100% { transform: translate(0, 0); } }
+#controls.ap[data-look="vip"] .ap-plate:not(.ap-screen)::before { content: ""; position: absolute; top: -20px; bottom: -20px; width: 24px; left: -40px; z-index: 0;
+  background: linear-gradient(90deg, transparent 0 4px, rgba(255, 224, 170, 0.1) 4px 20px, transparent 20px); transform: skewX(-20deg); animation: apsheen 8s steps(30) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes apsheen { 0% { left: -40px; } 30%, 100% { left: 220px; } }
+
+/* ORBIT: gunmetal console, bolted panels, cyan holo readouts with a sweeping scanline, blinking seam lights */
+#controls.ap[data-look="orbit"] {
+  --ap-face: repeating-linear-gradient(90deg, var(--rail) 0 154px, var(--rail-dark) 154px 156px, var(--rail-light) 156px 158px);
+  --ap-hi: var(--felt-line); --ap-lo: var(--rail-dark); --ap-rivet: var(--rail-light);
+  --ap-plate: #06131a; --ap-plate-edge: var(--rail-dark); --ap-plate-hi: #0c2430; --ap-plate-ink: #c8f8ff; --ap-plate-lab: var(--felt-line); --ap-amount: var(--gold); --ap-plate-sub: #6a9aa8;
+  --ap-screen: #06131a; --ap-screen-ink: var(--felt-line); --ap-screen-lab: var(--gold); --ap-scan: rgba(127, 240, 255, 0.07);
+  --ap-btn: var(--rail-dark); --ap-btn-ink: #ffffff; --ap-btn-edge: #0a0e16; --ap-btn-sh: var(--felt-line); --ap-btn-hov: #3a4458; --ap-kbd: #9aa8c0;
+  --ap-go: var(--felt-line); --ap-go-ink: #06131a; --ap-go-sh: #2a8a9a; --ap-go-hov: #c8f8ff;
+  --ap-off: #141a26; --ap-off-ink: #4a5468; --ap-off-edge: #0a0e16;
+}
+#controls.ap[data-look="orbit"] .ap-plate { box-shadow: inset 0 0 0 2px var(--rail-dark), inset 0 0 0 4px #0c2430; }
+#controls.ap[data-look="orbit"] .ap-plate::before { content: ""; position: absolute; left: 2px; right: 2px; height: 2px; top: 2px; z-index: 2; background: rgba(127, 240, 255, 0.35);
+  animation: apscan 2.4s steps(24) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap[data-look="orbit"] .ap-screen::before { animation-delay: calc(1.2s - var(--ap-t, 0ms)); }
+@keyframes apscan { from { top: 2px; } to { top: calc(100% - 4px); } }
+#controls.ap[data-look="orbit"] .ap-fx::before, #controls.ap[data-look="orbit"] .ap-fx::after { content: ""; bottom: 3px; left: 164px; width: 4px; height: 2px;
+  box-shadow: 158px 0 0 currentColor, 316px 0 0 currentColor, 474px 0 0 currentColor, 632px 0 0 currentColor; }
+#controls.ap[data-look="orbit"] .ap-fx::before { animation: aplight 1.6s steps(1) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap[data-look="orbit"] .ap-fx::after { left: 170px; animation: aplight 2.3s steps(1) infinite reverse; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes aplight { 0% { color: var(--felt-line); background: var(--felt-line); } 50% { color: #ff5a4a; background: #2a3344; } 75% { color: #2a3344; background: #5fd068; } }
+
+/* SPACE LINER: mahogany bridge console, brass trim, rivets that twinkle like lit portholes, drifting stars */
+#controls.ap[data-look="liner"] {
+  --ap-face: var(--rail); --ap-edge: var(--rail-dark); --ap-hi: #c9a24a; --ap-lo: var(--rail-dark); --ap-rivet: #c9a24a;
+  --ap-plate: var(--felt-dark); --ap-plate-edge: #c9a24a; --ap-plate-hi: var(--felt); --ap-plate-ink: #f4ead0; --ap-plate-lab: #ffd75e; --ap-amount: #ffd75e; --ap-plate-sub: #b8b8e0;
+  --ap-screen: #070918; --ap-screen-ink: #e0f0ff; --ap-screen-lab: #ffd75e; --ap-scan: rgba(0, 0, 0, 0.25);
+  --ap-slot-edge: #c9a24a;
+  --ap-btn: #f4ead0; --ap-btn-ink: #2e0c0c; --ap-btn-edge: #2e0c0c; --ap-btn-sh: #c9b890; --ap-btn-hov: #ffffff; --ap-kbd: #8a7050;
+  --ap-go: #ffd75e; --ap-go-ink: #2e0c0c; --ap-go-sh: #a88a3a; --ap-go-hov: #ffe8a0;
+  --ap-off: #3a1414; --ap-off-ink: #7a4a40; --ap-off-edge: #2e0c0c;
+}
+#controls.ap[data-look="liner"]::after { content: ""; position: absolute; left: 24px; right: 24px; top: 4px; height: 2px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #ffe08a 0 2px, transparent 2px 24px); }
+#controls.ap[data-look="liner"] .ap-fx::before { content: ""; left: 24px; right: 24px; top: 4px; height: 2px;
+  background: repeating-linear-gradient(90deg, #ffffff 0 2px, transparent 2px 120px); animation: aptwinkle 3s steps(5) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes aptwinkle { from { background-position: 0 0; } to { background-position: 120px 0; } }
+#controls.ap[data-look="liner"] .ap-plate { box-shadow: inset 0 0 0 2px #c9a24a, inset 0 0 0 4px var(--rail-dark); }
+#controls.ap[data-look="liner"] .ap-screen { background: #070918 radial-gradient(rgba(255, 255, 255, 0.35) 0 1px, transparent 1px) 7px 3px / 37px 29px;
+  animation: apdrift 12s steps(48) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes apdrift { from { background-position: 7px 3px; } to { background-position: -30px 3px; } }
+
+/* MARS: rusted plating with a scrolling hazard stripe, drifting dust, terminal readouts, a warning lamp */
+#controls.ap[data-look="mars"] {
+  --ap-face: #3a1a10; --ap-edge: #08080c; --ap-hi: #e0702a; --ap-lo: #1a0804; --ap-rivet: #c86a3a;
+  --ap-plate: #121218; --ap-plate-edge: #08080c; --ap-plate-hi: #22222a; --ap-plate-ink: #e8e0d8; --ap-plate-lab: var(--felt-line); --ap-amount: #ffd75e; --ap-plate-sub: #a89890;
+  --ap-screen: #06080a; --ap-screen-ink: var(--felt-line); --ap-screen-lab: #e0702a; --ap-scan: rgba(0, 0, 0, 0.4);
+  --ap-slot: #1a0a06; --ap-slot-edge: #08080c;
+  --ap-btn: #2a2a34; --ap-btn-ink: #ffd0a8; --ap-btn-edge: #08080c; --ap-btn-sh: #e0702a; --ap-btn-hov: #3a3a48; --ap-kbd: #9a7a6a;
+  --ap-go: var(--felt-line); --ap-go-ink: #06080a; --ap-go-sh: #1a7a8a; --ap-go-hov: #c8f8ff;
+  --ap-off: #1a1418; --ap-off-ink: #4a3a38; --ap-off-edge: #0a0808;
+  padding-top: 14px;
+  background-image: radial-gradient(#5a2a14 0 2px, transparent 2px), radial-gradient(#2a1008 0 1px, transparent 1px); background-size: 34px 26px, 18px 22px; background-position: 4px 6px, 11px 3px;
+}
+#controls.ap[data-look="mars"]::before { top: 12px; box-shadow: 932px 0 var(--ap-rivet), 0 90px var(--ap-rivet), 932px 90px var(--ap-rivet); }
+#controls.ap[data-look="mars"]::after { content: ""; position: absolute; left: 2px; right: 2px; top: 2px; height: 6px; pointer-events: none; box-shadow: 0 2px 0 #08080c;
+  background: linear-gradient(-45deg, #ffb020 0 25%, #14100c 25% 50%, #ffb020 50% 75%, #14100c 75%) 0 0 / 12px 12px;
+  animation: aphaz 0.8s steps(6) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes aphaz { from { background-position: 0 0; } to { background-position: 12px 0; } }
+#controls.ap[data-look="mars"] .ap-fx::before { content: ""; inset: 0;
+  background: radial-gradient(#c86a3a 0 1px, transparent 1px) 0 0 / 53px 31px, radial-gradient(#e0a070 0 1px, transparent 1px) 17px 9px / 79px 43px;
+  animation: apdust 9s steps(90) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes apdust { from { background-position: 0 0, 17px 9px; } to { background-position: -106px 31px, -141px 52px; } }
+#controls.ap[data-look="mars"] .ap-lamp.on { display: inline-block; width: 6px; height: 6px; margin-left: 6px; vertical-align: 1px; background: #ff3a2a;
+  animation: aplamp 0.8s steps(1) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes aplamp { 50% { background: #4a0a06; } }
+
+/* EVENT HORIZON: obsidian, a flowing plasma edge, stars pulled toward the middle, a glitch on each new message */
+#controls.ap[data-look="horizon"] {
+  --ap-face: #050407; --ap-edge: #000; --ap-hi: var(--rail-light); --ap-lo: #000; --ap-rivet: transparent;
+  --ap-plate: var(--felt-dark); --ap-plate-edge: #000; --ap-plate-hi: var(--felt); --ap-plate-ink: #f0e8ff; --ap-plate-lab: var(--rail-light); --ap-amount: var(--gold); --ap-plate-sub: #a090c0;
+  --ap-screen: #030208; --ap-screen-ink: var(--gold); --ap-screen-lab: var(--felt-line); --ap-scan: rgba(255, 179, 71, 0.05);
+  --ap-slot: #030208; --ap-slot-edge: #000;
+  --ap-btn: #0e0a18; --ap-btn-ink: var(--rail-light); --ap-btn-edge: #000; --ap-btn-sh: var(--rail-light); --ap-btn-hov: #1e1630; --ap-kbd: #8a7a9a;
+  --ap-go: var(--rail-light); --ap-go-ink: #050407; --ap-go-sh: #8a4a10; --ap-go-hov: #ffe0b0;
+  --ap-off: #0a0810; --ap-off-ink: #3a3248; --ap-off-edge: #000;
+  background-image: radial-gradient(rgba(255, 244, 208, 0.35) 0 1px, transparent 1px), radial-gradient(rgba(160, 140, 255, 0.25) 0 1px, transparent 1px);
+  background-size: 41px 23px, 67px 37px; background-position: 9px 5px, 30px 17px;
+}
+#controls.ap[data-look="horizon"]::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--rail-light) 0 24px, #fff4d0 24px 28px, var(--rail-light) 28px 40px, transparent 40px 48px);
+  animation: apflow 1.6s steps(12) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes apflow { from { background-position: 0 0; } to { background-position: 48px 0; } }
+#controls.ap[data-look="horizon"] .chip-rack { box-shadow: inset 0 0 0 2px #000, inset 0 -2px 0 2px var(--rail-light); }
+#controls.ap[data-look="horizon"] .ap-fx::before, #controls.ap[data-look="horizon"] .ap-fx::after { content: ""; left: 0; top: -60px; width: 944px; height: 232px; transform-origin: 50% 50%;
+  background: radial-gradient(#fff4d0 0 1px, transparent 1px) 0 0 / 59px 29px; animation: apwell 4s steps(16) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap[data-look="horizon"] .ap-fx::after { background: radial-gradient(var(--rail-light) 0 1px, transparent 1px) 21px 11px / 83px 41px; animation-delay: calc(-2s - var(--ap-t, 0ms)); }
+@keyframes apwell { 0% { transform: scale(1.4) rotate(0deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: scale(0.15) rotate(40deg); opacity: 0; } }
+#controls.ap[data-look="horizon"] .ap-msg.glitch { animation: apglitch 0.32s steps(1); }
+@keyframes apglitch { 0% { transform: translateX(3px); text-shadow: -2px 0 0 #7ff0ff, 2px 0 0 #ff4fb8; } 25% { transform: translateX(-2px); clip-path: inset(30% 0 40% 0); } 50% { transform: translateX(1px); text-shadow: 2px 0 0 #7ff0ff; clip-path: none; } 75% { transform: none; text-shadow: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #controls.ap, #controls.ap *, #controls.ap::before, #controls.ap::after, #controls.ap *::before, #controls.ap *::after { animation: none !important; }
+}
