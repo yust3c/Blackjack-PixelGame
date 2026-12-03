@@ -192,6 +192,33 @@
       hint: 'Insanity. Start over, again and again, at every table.' },
     { id: 'peak_secrets', rarity: 'insanity', group: 'Secret', name: 'Peak Secrets', desc: 'See the secret event of every Endless table at Rank III.', secret: true,
       hint: 'Four tables at their peak. Four secrets.' },
+    // ---------- Tournament Circuit (js/tournament.js) and Practice Notebook (js/notebook.js) ----------
+    { id: 'win_express', rarity: 'rare', group: 'Circuit', name: 'Midnight Express', desc: 'Win the Midnight Express tournament.' },
+    { id: 'win_galleon', rarity: 'rare', group: 'Circuit', name: 'Sunken Galleon', desc: 'Win the Sunken Galleon tournament.' },
+    { id: 'win_desert', rarity: 'epic', group: 'Circuit', name: 'Desert Mirage', desc: 'Win the Desert Mirage tournament.' },
+    { id: 'win_frost', rarity: 'epic', group: 'Circuit', name: 'Frostpeak Invitational', desc: 'Win the Frostpeak Invitational.' },
+    { id: 'win_carnival', rarity: 'epic', group: 'Circuit', name: 'Midnight Carnival', desc: 'Win the Midnight Carnival tournament.' },
+    { id: 'win_lighthouse', rarity: 'legendary', group: 'Circuit', name: 'The Lighthouse', desc: 'Win The Lighthouse tournament.' },
+    { id: 'win_hell', rarity: 'legendary', group: 'Circuit', name: 'The Inferno', desc: 'Win The Inferno tournament.' },
+    { id: 'circuit_all', rarity: 'legendary', group: 'Circuit', name: 'Grand Tour', desc: 'Win all 7 tournaments, in any order.' },
+    { id: 'seen_circuit_train', rarity: 'rare', group: 'Circuit', name: 'All Aboard', desc: 'See every event on the Midnight Express.', counter: ['fx_circuit_train', 3] },
+    { id: 'seen_circuit_galleon', rarity: 'rare', group: 'Circuit', name: 'Old Salt', desc: 'See every event in the Sunken Galleon.', counter: ['fx_circuit_galleon', 3] },
+    { id: 'seen_circuit_desert', rarity: 'rare', group: 'Circuit', name: 'Sandwalker', desc: 'See every event at the Desert Mirage.', counter: ['fx_circuit_desert', 3] },
+    { id: 'seen_circuit_frost', rarity: 'rare', group: 'Circuit', name: 'Snowbound', desc: 'See every event at the Frostpeak Invitational.', counter: ['fx_circuit_frost', 3] },
+    { id: 'seen_circuit_carnival', rarity: 'rare', group: 'Circuit', name: 'Front Row', desc: 'See every event at the Midnight Carnival.', counter: ['fx_circuit_carnival', 3] },
+    { id: 'seen_circuit_lighthouse', rarity: 'rare', group: 'Circuit', name: 'Weather Eye', desc: 'See every event at The Lighthouse.', counter: ['fx_circuit_lighthouse', 3] },
+    { id: 'seen_circuit_inferno', rarity: 'rare', group: 'Circuit', name: 'Hellbound', desc: 'See every event in The Inferno.', counter: ['fx_circuit_inferno', 3] },
+    { id: 'circuit_seven', rarity: 'insanity', group: 'Circuit', name: 'Seven for Seven', desc: 'Win all 7 tournaments in order, back to back, without losing one.', secret: true,
+      hint: 'Insanity. Seven tables, seven crowds, not one loss.' },
+    { id: 'circuit_satan', rarity: 'secret', group: 'Circuit', name: 'Satan Himself', desc: 'Win The Inferno without losing a single hand.', secret: true,
+      hint: 'Secret. Beat the Devil in his own house. Don\'t give him a single hand.' },
+    { id: 'circuit_strange', rarity: 'secret', group: 'Circuit', name: 'Strange Company', desc: 'Meet the secret player of all 7 Circuit tables.', secret: true,
+      hint: 'Secret. Some players are not on any list. Seven of them.' },
+    { id: 'circuit_lastcall', rarity: 'secret', group: 'Circuit', name: 'Last Call', desc: 'Hear the secret line of all 7 Circuit dealers.', secret: true,
+      hint: 'Secret. Stay late enough and every dealer lets something slip.' },
+    { id: 'circuit_legend', rarity: 'secret', group: 'Circuit', name: 'Urban Legend', desc: 'See the secret event of all 7 Circuit places.', secret: true,
+      hint: 'Secret. Every place on the Circuit has a story nobody believes.' },
+    { id: 'valedictorian', rarity: 'legendary', group: 'Notebook', name: 'Valedictorian', desc: 'Score 100% on all 8 Practice Notebook exams.' },
   ];
   const RANK = { common: 0, rare: 1, epic: 2, legendary: 3, secret: 4, insanity: 5 };
   LIST.sort((a, b) => RANK[a.rarity] - RANK[b.rarity]);
@@ -660,6 +687,49 @@
   if (root.document) {
     root.document.addEventListener('sceneevents:seen', (e) => sceneSeen(e.detail));
     root.addEventListener && root.addEventListener('load', syncSceneEvents);
+  }
+
+  // Tournament Circuit (js/tournament.js, js/circuit/scenes.js, js/dealertalk.js) and the Practice Notebook (js/notebook.js).
+  const TOURS = ['express', 'galleon', 'desert', 'frost', 'carnival', 'lighthouse', 'hell'];
+  function circuitWins(wins) {
+    wins = wins || {};
+    TOURS.forEach((id) => { if (wins[id] > 0) unlock('win_' + id); });
+    if (TOURS.every((id) => wins[id] > 0)) unlock('circuit_all');
+  }
+  function circuitSeen(d) {
+    if (!d || !d.scene) return;
+    save.stats['fx_' + d.scene] = Math.max(save.stats['fx_' + d.scene] || 0, d.seen || 0);
+    persist();
+    if (d.total && d.seen >= d.total) unlock('seen_' + d.scene);
+    if (d.totalSecrets && d.secretsSeen >= d.totalSecrets) unlock('circuit_legend');
+  }
+  // Anything already earned before this version (or on another device's import) unlocks on load.
+  function syncCircuit() {
+    const M = root.Modes && root.Modes.load ? root.Modes.load() : {};
+    const c = M.circuit || {};
+    circuitWins(c.wins);
+    if ((c.chain || 0) >= TOURS.length) unlock('circuit_seven');
+    if (c.met && TOURS.every((id) => c.met[id])) unlock('circuit_strange');
+    const nb = M.notebook || {};
+    if (nb.best && [0, 1, 2, 3, 4, 5, 6, 7].every((k) => nb.best[k] === 100)) unlock('valedictorian');
+    const E = root.CircuitEvents;
+    if (E && E.progress && E.list) Object.keys(E.list()).forEach((scene) => circuitSeen(Object.assign({ scene }, E.progress(scene))));
+    const T = root.DealerTalk;
+    if (T && T.circuitSecretsSeen) { const ids = T.CIRCUIT_SECRET_IDS; if (ids.length && T.circuitSecretsSeen().length >= ids.length) unlock('circuit_lastcall'); }
+  }
+  if (root.document) {
+    const on = (name, fn) => root.document.addEventListener(name, (e) => fn(e.detail || {}));
+    on('circuit:result', (d) => {
+      if (!d.won) return;
+      circuitWins(d.wins || { [d.id]: 1 });
+      if ((d.chain || 0) >= TOURS.length) unlock('circuit_seven');
+      if (d.id === 'hell' && d.flawless) unlock('circuit_satan');
+    });
+    on('circuit:met', (d) => { if (d.total && d.met >= d.total) unlock('circuit_strange'); });
+    on('circuit:event', circuitSeen);
+    on('dealertalk:circuit', (d) => { if (d.seen && d.total && d.seen.length >= d.total) unlock('circuit_lastcall'); });
+    on('notebook:exam', (d) => { if (d.perfects >= 8) unlock('valedictorian'); });
+    root.addEventListener && root.addEventListener('load', syncCircuit);
   }
 
   // Name achievements: the player's name is compared by hash only, so the names never appear in the code.
@@ -1694,6 +1764,12 @@
     } },
   });
 
+  Object.assign(ICONS, {
+    seen_circuit_train: eye(['#ffe9a0', '#ffd75e', '#6a4a08'], '#3a2416'), seen_circuit_galleon: eye(['#c8fff4', '#5af2ff', '#0a4a5a'], '#0a2a3a'),
+    seen_circuit_desert: eye(['#ffe0a0', '#f0b050', '#7a4a10'], '#6a4020'), seen_circuit_frost: eye(['#e8f8ff', '#9fd8ff', '#2a5a8a'], '#3a6a8a'),
+    seen_circuit_carnival: eye(['#ffd0e0', '#ff6a9a', '#7a1a3a'], '#5a0a20'), seen_circuit_lighthouse: eye(['#fff6c0', '#ffd75e', '#4a3a10'], '#1a2a44'),
+    seen_circuit_inferno: eye(['#ffd0a0', '#ff6a3a', '#5a0a08'], '#2a0a06'),
+  });
   Object.assign(ICONS, { daily_3: ICONS.streak_flame, daily_7: ICONS.streak_bronze, daily_14: ICONS.streak_silver, daily_30: ICONS.streak_gold });
 
   // ======================================================================
@@ -1702,6 +1778,8 @@
   const cache = {};
   function info(id) {
     if (cache[id]) return cache[id];
+    const art = !ICONS[id] && root.CircuitFX && root.CircuitFX.icon(id);   // Circuit and Notebook icons are cut from their card art
+    if (art) return (cache[id] = art);
     const icon = ICONS[id] || { draw: (p) => p.text('?', 6, 5, C.white) };
     const frames = icon.frames || 1;
     let rects = '';

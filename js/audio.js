@@ -277,6 +277,7 @@
   const crunch = (at, pan = 0, vol = 1) => noise({ at, f: 1800, dur: 0.05, vol: 0.16 * vol, q: 1.5, pan, filter: 'lowpass' }); // a boot in snow
   const gust = (at, dur, vol = 0.07) => noise({ at, f: 300, to: 1100, dur, vol, q: 2.5, attack: dur * 0.4 }); // wind over the ridge
   const alphorn = (notes, at, dur, vol = 0.06) => notes.forEach((n, i) => { tone({ at: at + i * 0.02, f: n, dur, hold: dur * 0.6, vol: vol * (i ? 0.6 : 1), wave: 'sawtooth', attack: 0.08, vib: { rate: 4.5, depth: 0.01 }, wet: 0.6 }); tone({ at: at + i * 0.02, f: n, dur, hold: dur * 0.6, vol: vol * 0.8, wave: 'triangle', attack: 0.08, wet: 0.6 }); });
+  let sevenStep = -1;   // Seven for Seven: each deal rings the next of seven notes
   const PACKS = {
     'Heartbreak': {
       card_deal: (o) => { swish(o.pan, 0.12); tone({ at: 0.06, f: 75, to: 50, dur: 0.1, vol: 0.4, wave: 'sine', pan: o.pan }); },
@@ -545,6 +546,80 @@
         alphorn(['G3'], 0, 0.35); alphorn(['D4'], 0.35, 0.35); alphorn(['G4', 'G3'], 0.7, 0.8);
         [1.3, 1.6, 1.95].forEach((t, i) => { tone({ at: t, f: 700, to: 2200, slide: 0.3, dur: 0.32, vol: 0.04, wave: 'sine' }); noise({ at: t + 0.33, f: 900, to: 200, dur: 0.4, vol: 0.18, filter: 'lowpass' }); for (let k = 0; k < 7; k++) pop(t + 0.45 + k * 0.04 + Math.random() * 0.03, i - 1); });
         chord(['G4', 'B4', 'D5', 'F#5'], 1.4, 1.6, { vol: 0.04, wave: 'sine', attack: 0.4, vib: { rate: 5, depth: 0.01 }, wet: 0.7 });
+      },
+    },
+    // ----- the Tournament Circuit secret sets (js/circuitfx.js)
+    'Seven for Seven': {                                  // seven rising chimes, a fanfare with a choir, a deep bell on the shuffle
+      card_deal: (o) => { swish(o.pan, 0.12); sevenStep = (sevenStep + 1) % 7; bell(0.06, ['C6', 'D6', 'E6', 'F6', 'G6', 'A6', 'B6'][sevenStep], 0.035, { dur: 0.4, pan: o.pan }); },
+      card_flip: (o) => { swish(o.pan, 0.1); bell(0.02, 'C7', 0.03, { dur: 0.3, pan: o.pan }); },
+      shuffle: () => riffle(0, (t) => { bell(t, 'C3', 0.12, { dur: 1.6, wet: 0.5 }); tone({ at: t, f: 131, to: 128, dur: 1.4, vol: 0.18, wave: 'sine' }); }),
+      win: () => { ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5'].forEach((n, i) => bell(i * 0.09, n, 0.05, { dur: 0.5, wet: 0.3 })); bell(0.7, 'C6', 0.07, { dur: 1.2, wet: 0.4 }); },
+      lose: () => { ['G5', 'E5', 'C5'].forEach((n, i) => bell(i * 0.14, n, 0.04, { dur: 0.5 })); },
+      blackjack: () => {
+        seq(['C5', 'E5', 'G5', 'C6'], 0.11, { dur: 0.16, vol: 0.12, wave: 'sawtooth' });
+        brass(['C5', 'E5', 'G5', 'C6'], 0.5, 1.0, 0.05);
+        chord(['C5', 'E5', 'G5', 'B5'], 0.5, 1.6, { vol: 0.06, wave: 'sine', attack: 0.3, vib: { rate: 4.5, depth: 0.015 }, wet: 0.5 });   // the choir
+        ['C6', 'E6', 'G6', 'C7'].forEach((n, i) => bell(0.55 + i * 0.07, n, 0.05, { dur: 1.2, wet: 0.5 }));
+      },
+    },
+    'Satan Himself': {                                    // a low organ, fire crackling on every deal, a deep laugh on blackjack
+      card_deal: (o) => { swish(o.pan, 0.12); for (let i = 0; i < 3; i++) pop(0.04 + Math.random() * 0.12, o.pan, 0.8); },
+      card_flip: (o) => { noise({ f: 900, dur: 0.06, vol: 0.2, q: 1, pan: o.pan, filter: 'lowpass' }); pop(0.03, o.pan); },
+      shuffle: () => riffle(0, (t) => chord(['C2', 'G2', 'C3', 'D#3'], t, 1.3, { vol: 0.05, wave: 'sawtooth', attack: 0.1, wet: 0.5 })),
+      win: () => { chord(['C3', 'G3', 'C4', 'E4'], 0, 1.1, { vol: 0.05, wave: 'sawtooth', attack: 0.08, wet: 0.5 }); for (let i = 0; i < 6; i++) pop(0.1 + i * 0.12); },
+      lose: () => { chord(['C2', 'G2', 'D#3'], 0, 1.4, { vol: 0.05, wave: 'sawtooth', attack: 0.1, wet: 0.5 }); noise({ at: 0.2, f: 400, dur: 1, vol: 0.12, filter: 'lowpass' }); },
+      blackjack: () => {
+        chord(['C2', 'G2', 'C3', 'D#3', 'G3'], 0, 2.0, { vol: 0.045, wave: 'sawtooth', attack: 0.15, wet: 0.6 });
+        for (let i = 0; i < 8; i++) pop(0.1 + i * 0.12, i % 2 ? 0.3 : -0.3);
+        [0, 1, 2, 3].forEach((i) => tone({ at: 1.2 + i * 0.22, f: 150 - i * 12, to: 120 - i * 12, dur: 0.18, vol: 0.14, wave: 'sawtooth', vib: { rate: 30, depth: 0.05 }, wet: 0.5 }));   // ha, ha, ha, haa
+      },
+    },
+    'Strange Company': {                                  // a chair scraping back, whispers, a candle blown out on a loss
+      card_deal: (o) => { swish(o.pan, 0.1); if (Math.random() < 0.35) { tone({ at: 0.05, f: 140, to: 110, dur: 0.3, vol: 0.04, wave: 'sawtooth', pan: o.pan }); noise({ at: 0.05, f: 500, dur: 0.3, vol: 0.12, filter: 'lowpass', pan: o.pan }); } },
+      card_flip: (o) => { noise({ f: 3000, dur: 0.18, vol: 0.05, q: 0.7, pan: o.pan, attack: 0.06 }); },
+      shuffle: () => riffle(0, (t) => { noise({ at: t, f: 3000, dur: 0.9, vol: 0.05, q: 0.6, attack: 0.3 }); tone({ at: t, f: 660, to: 620, dur: 0.9, vol: 0.035, wave: 'sine', wet: 0.6 }); }),
+      win: () => { tone({ f: 523, dur: 0.8, vol: 0.05, wave: 'sine', wet: 0.6, vib: { rate: 4, depth: 0.02 } }); tone({ at: 0.25, f: 784, dur: 1.0, vol: 0.04, wave: 'sine', wet: 0.6, vib: { rate: 4, depth: 0.02 } }); },
+      lose: () => { noise({ f: 2500, dur: 0.3, vol: 0.25, q: 0.5 }); tone({ at: 0.3, f: 330, to: 300, dur: 0.9, vol: 0.04, wave: 'sine', wet: 0.6 }); },   // the candle goes out
+      blackjack: () => {
+        tone({ f: 140, to: 110, dur: 0.35, vol: 0.05, wave: 'sawtooth' }); noise({ f: 500, dur: 0.35, vol: 0.15, filter: 'lowpass' });
+        noise({ at: 0.6, f: 3000, dur: 0.9, vol: 0.06, q: 0.6, attack: 0.3 });
+        [523, 659, 784, 1047].forEach((f, i) => tone({ at: 0.7 + i * 0.18, f, dur: 1.2, vol: 0.035, wave: 'sine', wet: 0.7, vib: { rate: 4, depth: 0.02 } }));
+      },
+    },
+    'Last Call': {                                        // a last-orders bell, a neon sign buzzing and clicking, glasses clinking
+      card_deal: (o) => { swish(o.pan, 0.12); relay(0.06, o.pan); },
+      card_flip: (o) => { swish(o.pan, 0.08); buzz(0.02, 0.08, 0.025, o.pan); },
+      shuffle: () => riffle(0, (t) => { bell(t, 'E6', 0.06, { dur: 0.9 }); bell(t + 0.35, 'E6', 0.06, { dur: 1.1 }); }),
+      win: () => { [2600, 3300, 2900].forEach((f, i) => bell(i * 0.12, f, 0.035, { dur: 0.6, pan: i % 2 ? 0.3 : -0.3 })); },   // cheers
+      lose: () => { buzz(0, 0.5, 0.04); relay(0.25); relay(0.42); buzz(0.5, 0.2, 0.02); },   // the sign flickers out
+      blackjack: () => {
+        bell(0, 'E6', 0.08, { dur: 0.9 }); bell(0.35, 'E6', 0.08, { dur: 1.1 });
+        for (let i = 0; i < 10; i++) tone({ at: 1.2 + i * 0.03, f: 120, dur: 0.03, vol: 0.04, wave: 'sawtooth' });
+        bell(1.6, 2700, 0.05, { dur: 0.6 }); bell(1.66, 3300, 0.04, { dur: 0.6 });
+      },
+    },
+    'Grand Tour': {                                       // a ticket punch on every deal, a turnstile clack, a little brass fanfare
+      card_deal: (o) => { swish(o.pan, 0.1); noise({ at: 0.05, f: 2500, dur: 0.03, vol: 0.3, q: 3, pan: o.pan }); tone({ at: 0.05, f: 1500, dur: 0.04, vol: 0.04, duty: 0.25, pan: o.pan }); },
+      card_flip: (o) => { swish(o.pan, 0.1); noise({ at: 0.02, f: 3200, dur: 0.015, vol: 0.2, q: 6, pan: o.pan }); },
+      shuffle: () => riffle(0, (t) => { noise({ at: t, f: 300, dur: 0.06, vol: 0.3, q: 2 }); tone({ at: t, f: 80, dur: 0.1, vol: 0.12, duty: 0.5 }); }),   // the turnstile
+      win: () => { brass(['C5', 'E5'], 0, 0.18, 0.05); brass(['G5', 'C6'], 0.2, 0.5, 0.05); },
+      lose: () => { noise({ f: 300, dur: 0.06, vol: 0.25, q: 2 }); tone({ f: 80, dur: 0.12, vol: 0.1, duty: 0.5 }); seq(['E4', 'C4'], 0.2, { at: 0.15, dur: 0.25, vol: 0.06, wave: 'triangle' }); },
+      blackjack: () => {
+        noise({ f: 2500, dur: 0.03, vol: 0.4, q: 3 }); tone({ f: 1500, dur: 0.05, vol: 0.05, duty: 0.25 });
+        noise({ at: 0.4, f: 300, dur: 0.06, vol: 0.3, q: 2 }); tone({ at: 0.4, f: 80, dur: 0.1, vol: 0.1, duty: 0.5 });
+        brass(['C5'], 0.8, 0.12); brass(['E5'], 0.92, 0.12); brass(['G5'], 1.04, 0.12); brass(['C6', 'G5', 'E5'], 1.18, 0.9, 0.06);
+      },
+    },
+    'Urban Legend': {                                     // a campfire under the table, an owl, a twig snapping behind you on blackjack
+      card_deal: (o) => { swish(o.pan, 0.1); for (let i = 0; i < 2; i++) pop(0.05 + Math.random() * 0.15, o.pan, 0.7); },
+      card_flip: (o) => { swish(o.pan, 0.08); pop(0.02, o.pan); },
+      shuffle: () => riffle(0, (t) => { for (let i = 0; i < 12; i++) pop(t + Math.random() * 1.2, Math.random() * 0.8 - 0.4); hoot(t + 0.3, 0.07); }),
+      win: () => { for (let i = 0; i < 10; i++) pop(Math.random() * 0.8, Math.random() * 0.8 - 0.4); seq(['G4', 'B4', 'D5'], 0.14, { at: 0.1, dur: 0.4, vol: 0.06, wave: 'triangle', wet: 0.4 }); },
+      lose: () => { gust(0, 1.0, 0.06); for (let i = 0; i < 4; i++) pop(0.2 + i * 0.2, 0, 0.5); },
+      blackjack: () => {
+        for (let i = 0; i < 20; i++) pop(Math.random() * 1.6, Math.random() * 0.8 - 0.4);
+        hoot(0.2, 0.09);
+        noise({ at: 1.4, f: 800, dur: 0.05, vol: 0.45, q: 1.5, pan: 0.6 });   // snap
       },
     },
   };

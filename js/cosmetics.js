@@ -15,6 +15,7 @@
   const doc = root.document;
   const RARITIES = {
     default:   { name: 'Default',   color: '#8a8370' },
+    study:     { name: 'Study',     color: '#8fd6b4' },   // Practice Notebook rewards (js/circuitfx.js)
     common:    { name: 'Common',    color: '#c8c2ae' },
     rare:      { name: 'Rare',      color: '#4f9cff' },
     epic:      { name: 'Epic',      color: '#c069f0' },
@@ -784,7 +785,7 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
   if (root.PixelSprites) {
     root.PixelSprites.chip = function (value) {
       const id = state.equipped.chips;
-      return CHIP_SETS[id] ? chipSvg(id, value) : originalChip(value);
+      return (root.CircuitFX && root.CircuitFX.chip(id, value)) || (CHIP_SETS[id] ? chipSvg(id, value) : originalChip(value));
     };
   }
 
@@ -1504,7 +1505,11 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
     { id: 'title_millionaire', type: 'title', name: 'Old Money', rarity: 'legendary', by: 'millionaire', animated: true },
   );
 
-  const RANK = { default: 0, common: 1, rare: 2, epic: 3, legendary: 4, secret: 5, insanity: 6 };
+  // The Tournament Circuit and Practice Notebook items (art and unlock rules in js/circuitfx.js)
+  const CFX = root.CircuitFX;
+  if (CFX) CATALOG.push(...CFX.items);
+
+  const RANK = { default: 0, study: 0.5, common: 1, rare: 2, epic: 3, legendary: 4, secret: 5, insanity: 6 };
   const TYPE_ORDER = { back: 0, felt: 1, chips: 2, face: 3, title: 4 };
   CATALOG.sort((a, b) => TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || RANK[a.rarity] - RANK[b.rarity]);
   const byId = Object.fromEntries(CATALOG.map((c) => [c.id, c]));
@@ -1526,7 +1531,9 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
   function isUnlocked(id) {
     const item = byId[id];
     if (!item) return false;
-    if (!item.by || state.previewAll) return true;
+    if (state.previewAll) return true;
+    if (item.unlock) { try { return !!item.unlock(); } catch (e) { return false; } }   // Circuit secret players, Notebook lessons
+    if (!item.by) return true;
     // `was`: the achievement that used to give this item, so players who earned it there keep it
     return !!(root.Achievements && (root.Achievements.isUnlocked(item.by) || (item.was && root.Achievements.isUnlocked(item.was))));
   }
@@ -1536,7 +1543,7 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
   // ======================================================================
   const backCache = {};
   function backArt(id) {
-    const fx = root.CardFX && root.CardFX.back(id); // animated backs drawn by js/cardfx.js win
+    const fx = (root.CardFX && root.CardFX.back(id)) || (CFX && CFX.back(id)); // animated backs drawn by js/cardfx.js / js/circuitfx.js win
     if (fx) return backCache[id] || (backCache[id] = fx);
     if (!BACKS[id]) return null;
     return backCache[id] || (backCache[id] = BACKS[id]());
@@ -1570,7 +1577,9 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
     // With the default felt nothing is set, and the scene's own felt shows.
     let feltStyle = doc.getElementById('cos-felt-style');
     if (!feltStyle) { feltStyle = doc.createElement('style'); feltStyle.id = 'cos-felt-style'; doc.head.appendChild(feltStyle); }
-    const felt = FELTS[eq.felt];
+    const cfxFelt = CFX && CFX.felt(eq.felt);
+    if (cfxFelt) cfxFelt.table();   // the table-sized art is drawn only once it's worn
+    const felt = FELTS[eq.felt] || (cfxFelt && cfxFelt.vars);
     feltStyle.textContent = felt ? `.table { ${Object.entries(felt).map(([k, v]) => `${k}: ${v};`).join(' ')} }` : '';
     html.dataset.cosFelt = eq.felt;
     if (eq.felt === 'felt_galaxy') {
@@ -1607,13 +1616,14 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
         return `<div class="cos-sw-card cos-back-art${anim}" style="--img:${art.url.replace(/"/g, '&quot;')};--frames:${art.frames};--dur:${art.dur}s" aria-hidden="true"></div>`;
       }
       case 'felt': {
-        const vars = Object.assign({}, FELTS[item.id] || {});
+        const cfxFelt = CFX && CFX.felt(item.id);
+        const vars = Object.assign({}, FELTS[item.id] || (cfxFelt && cfxFelt.vars) || {});
         if (item.id === 'felt_galaxy') { const [a, b] = galaxy(); vars['--cos-stars-a'] = a; vars['--cos-stars-b'] = b; }
         const style = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';').replace(/"/g, '&quot;');
         return `<div class="cos-sw-felt" data-felt="${item.id}" style="${style}" aria-hidden="true"><span></span></div>`;
       }
       case 'chips': {
-        const chip = (v) => (CHIP_SETS[item.id] ? chipSvg(item.id, v) : originalChip ? originalChip(v) : '');
+        const chip = (v) => (CFX && CFX.chip(item.id, v)) || (CHIP_SETS[item.id] ? chipSvg(item.id, v) : originalChip ? originalChip(v) : '');
         return `<div class="cos-sw-chips" aria-hidden="true">${[5, 100, 500].map(chip).join('')}</div>`;
       }
       case 'face':
@@ -1707,11 +1717,12 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
       const on = state.equipped[item.type] === item.id;
       const ach = item.by && A ? A.get(item.by) : null;
       const r = RARITIES[item.rarity];
+      const hide = !open && ((ach && ach.secret) || item.secret);   // secret: no art, no name until it's yours
       return `<button type="button" class="cos-item${open ? '' : ' locked'}${on ? ' on' : ''}" data-equip="${item.id}" ${open ? '' : 'disabled'} style="--rar:${r.color}">
-        <div class="cos-item-art">${!open && ach && ach.secret ? '<div class="cos-sw-card cos-secret-art"></div>' : swatch(item)}${open ? '' : '<div class="cos-lock">?</div>'}</div>
-        <div class="cos-item-name">${open || !(ach && ach.secret) ? esc(item.name) : '???'}</div>
-        <div class="cos-rar">${r.name}${item.animated && (open || !(ach && ach.secret)) ? ' · animated' : ''}</div>
-        <div class="cos-item-how">${on ? 'Equipped' : open ? 'Click to equip' : ach ? esc(A.shown(ach.id).desc) : ''}</div>
+        <div class="cos-item-art">${hide ? '<div class="cos-sw-card cos-secret-art"></div>' : swatch(item)}${open ? '' : '<div class="cos-lock">?</div>'}</div>
+        <div class="cos-item-name">${hide ? '???' : esc(item.name)}</div>
+        <div class="cos-rar">${r.name}${item.animated && !hide ? ' · animated' : ''}</div>
+        <div class="cos-item-how">${on ? 'Equipped' : open ? 'Click to equip' : ach ? esc(A.shown(ach.id).desc) : item.how ? esc(item.how) : ''}</div>
       </button>`;
     }).join('')}</div>`;
   }
