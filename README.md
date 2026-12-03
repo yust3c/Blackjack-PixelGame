@@ -11,7 +11,7 @@ No install and no internet needed. With a connection it also loads the two pixel
 
 ## Modes
 
-- **Practice**: learn to play well. The basic strategy move is highlighted, a coach tracks the Hi-Lo running count and true count, tells you when to raise your bet or take insurance, and scores your accuracy. Out of chips? Refill.
+- **Practice**: learn to play well. The basic strategy move is highlighted, a coach tracks the Hi-Lo running count and true count, tells you when to raise your bet or take insurance, and scores your accuracy. Out of chips? Refill. Turn on the **Notebook** to study basic strategy and card counting lesson by lesson: each lesson ends in an exam with a letter grade, and good grades earn Study cosmetics.
 - **Challenge**: you against the dealer. Reach the goal before you go broke.
 
   | Difficulty | Start | Goal | Bets | Bots |
@@ -23,8 +23,9 @@ No install and no internet needed. With a connection it also loads the two pixel
 
 - **Endless**: one per difficulty, unlocked by beating that difficulty in Challenge, and set in a space version of its casino. Chase 8 objectives based on the difficulty's goal, then keep going for a high score or **prestige**: start the table again one rank higher, up to Rank III, and each rank changes its scenery. Bets go up to 1,000 here. Lose when you run out of chips.
 - **Daily**: a new deal every day, the same shoe for everyone, dealt in a different casino each day. You get 25 hands and 1000 chips; what you finish with is your score. Replay as often as you like, your best of the day counts. Play every day to grow your streak.
+- **Tournament Circuit**: seven tournaments in seven strange places, from a night train to the Inferno, each with its own dealer, music and crowd of rival players. Spend a ticket to enter, play a set number of hands, and finish first in chips to win. Winning opens the next stop and earns that tournament's rewards. Run out and a free ticket arrives the next day; every win gives your ticket back plus one more (you can hold 3). Some players only show up once in a long while.
 
-Each difficulty has its own casino and dealer. **Achievements** unlock **cosmetics** (card backs, felts, chip sets and card faces, some animated), and the **Lore** section tells the story of every dealer and room, with new chapters that open up as you play. Progress is saved in your browser.
+Each difficulty has its own casino and dealer. **Achievements** unlock **cosmetics** (card backs, felts, chip sets and card faces, some animated), and the **Lore** section tells the story of every dealer and room, with new chapters that open up as you play, and keeps a page for every rare player you meet on the Circuit. Progress is saved in your browser.
 
 Casinos are not always quiet: rain runs down the windows, dust drifts in the lamplight, and things happen in the room now and then. Some of them are very rare. Each casino also has its own goal bar and its own betting spots on the felt, and a big win gets its own message, from Big win up to Insane win.
 
@@ -36,7 +37,7 @@ The game has chiptune sound effects and music. Secret card backs and sets come w
 
 ## Your save
 
-Challenge and Endless runs are saved after every hand, so you can leave and pick a run up later: click the same difficulty and choose **Continue**. Leaving in the middle of a hand loses that hand's bets.
+Challenge, Endless and Tournament runs are saved after every hand, so you can leave and pick a run up later: click the same difficulty or tournament and choose **Continue**. Leaving in the middle of a hand loses that hand's bets.
 
 Progress lives in the browser you play in, and it carries over when you download a newer version of the game: older saves are upgraded automatically. To be safe, or to move to another browser or computer, use **Export save** at the bottom of the main menu to download your progress as a file, and **Import save** to load it back.
 
