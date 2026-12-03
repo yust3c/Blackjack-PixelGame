@@ -345,5 +345,7 @@
   root.addEventListener('pointerdown', () => setTimeout(kick, 0), true);
   root.addEventListener('keydown', () => setTimeout(kick, 0), true);
 
-  root.GameMusic = { play, stop, tracks: () => Object.keys(TRACKS).map((id) => ({ id, name: TUNES[TRACKS[id].tune].name, space: ['orbit', 'liner', 'mars', 'horizon'].includes(id) })), get current() { return cur ? cur.k.id : null; } };
+  // js/circuit/tunes.js adds the Tournament Circuit tunes (and their drum parts) through _ext.
+  const _ext = { TUNES, TRACKS, BASS, COMP, DRUMS, note, hit, freq, voicing };
+  root.GameMusic = { _ext, play, stop, tracks: () => Object.keys(TRACKS).map((id) => ({ id, name: TUNES[TRACKS[id].tune].name, space: ['orbit', 'liner', 'mars', 'horizon'].includes(id) })), get current() { return cur ? cur.k.id : null; } };
 })(window);

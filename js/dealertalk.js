@@ -35,7 +35,8 @@
   const RANK_NAME = { A: 'ace', J: 'jack', Q: 'queen', K: 'king', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
   const SUIT_NAME = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
   const cardName = (c) => `the ${RANK_NAME[c.rank]} of ${SUIT_NAME[c.suit]}`;
-  const secretIds = () => { const S = (phrases() && phrases().SECRETS) || {}; return Object.keys(S).map((k) => S[k].id); };
+  // The Tournament Circuit dealers' secret lines (circuit: true, js/circuit/phrases.js) count for Last Call, not Off the Record.
+  const secretIds = (circuit) => { const S = (phrases() && phrases().SECRETS) || {}; return Object.keys(S).filter((k) => !S[k].circuit === !circuit).map((k) => S[k].id); };
   function loadSeen() {
     try {
       const v = JSON.parse(root.localStorage.getItem(SECRET_KEY) || 'null');
@@ -47,8 +48,9 @@
     if (seen.includes(id)) return;
     seen.push(id);
     try { root.localStorage.setItem(SECRET_KEY, JSON.stringify({ seenSecrets: seen })); } catch (e) { /* storage blocked */ }
-    const ids = secretIds();
-    doc.dispatchEvent(new CustomEvent('dealertalk:secret', { detail: { id, seen: seen.filter((x) => ids.includes(x)), total: ids.length } }));
+    const circuit = secretIds(true).includes(id);
+    const ids = secretIds(circuit);
+    doc.dispatchEvent(new CustomEvent(circuit ? 'dealertalk:circuit' : 'dealertalk:secret', { detail: { id, seen: seen.filter((x) => ids.includes(x)), total: ids.length } }));
   }
   // Zyx names the real next card, so only when the next deal won't reshuffle first.
   function shoeStays(g) { return g.shoe.roundsDealt < g.rules.roundsPerShoe && g.shoe.remaining >= g.rules.reshuffleMinCards; }
@@ -329,6 +331,9 @@
     get SECRET_IDS() { return secretIds(); },
     /** Secret line ids this player has seen, from the save. */
     secretsSeen: () => { const ids = secretIds(); return loadSeen().filter((x) => ids.includes(x)); },
+    /** The same for the Tournament Circuit dealers (the Last Call achievement). */
+    get CIRCUIT_SECRET_IDS() { return secretIds(true); },
+    circuitSecretsSeen: () => { const ids = secretIds(true); return loadSeen().filter((x) => ids.includes(x)); },
     /** Testing aid: play a scene's secret now, e.g. DealerTalk.secret('orbit', true) for the glitch. */
     secret: (scene, glitch) => { const S = phrases().SECRETS; const k = Object.keys(S).find((x) => glitch ? S[x].glitch && S[x].scene === scene : x === scene); if (st && k) playSecret(S[k]); },
   };

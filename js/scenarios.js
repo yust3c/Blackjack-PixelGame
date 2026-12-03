@@ -1302,7 +1302,11 @@
     const stage = stageFits();
     const art = el.querySelector('.scene-art');
     const want = `${id}:${stage ? 1 : 0}:${doc.documentElement.dataset.cosFelt || ''}`;
-    if (art.dataset.key !== want) { art.innerHTML = svg(id, stage); art.dataset.key = want; }
+    if (art.dataset.key !== want) {
+      // the Tournament Circuit casinos are painted on a canvas (js/circuit/scenes.js)
+      if (root.CircuitArt && root.CircuitArt.has(id)) root.CircuitArt.mount(id, art); else art.innerHTML = svg(id, stage);
+      art.dataset.key = want;
+    }
     const table = doc.querySelector('#game .table');
     const sc = SCENES[id];
     if (stage) {

@@ -1,0 +1,151 @@
+/* Tournament Circuit casinos (js/circuit/): the painted casino canvas on the stage, and the actions panel look of each casino. */
+body[data-stage] #scene-backdrop .scene-art canvas.circuit-art {
+  position: absolute; left: var(--stage-x); top: var(--stage-y);
+  width: calc(1536px * var(--stage-s)); height: calc(864px * var(--stage-s)); image-rendering: pixelated; display: block;
+}
+/* invisible box where the dealer's head is, so the speech bubbles know where to point */
+body[data-stage] #scene-backdrop .scene-art .circuit-dl { position: absolute; pointer-events: none;
+  left: calc(var(--stage-x) + 672px * var(--stage-s)); top: calc(var(--stage-y) + 200px * var(--stage-s)); width: calc(192px * var(--stage-s)); height: calc(224px * var(--stage-s)); }
+body:not([data-stage]) #scene-backdrop .scene-art canvas.circuit-art { width: 100%; height: auto; image-rendering: pixelated; display: block; }
+
+/* ================= the seven Circuit looks for the actions panel ================= */
+/* MIDNIGHT EXPRESS: mahogany carriage panel, brass rails, a cream ticket plate and a departures board screen */
+#controls.ap[data-look="circuit_train"] {
+  --ap-face: repeating-linear-gradient(90deg, #6e3a1c 0 60px, #3e1f0e 60px 62px, #5a2e16 62px 122px, #3e1f0e 122px 124px);
+  --ap-hi: #c9a24a; --ap-lo: #24110a; --ap-rivet: #ffd75e;
+  --ap-plate: #f4ead0; --ap-plate-edge: #c9a24a; --ap-plate-hi: #fffaf0; --ap-plate-ink: #3a1d0c; --ap-plate-lab: #7a1a26; --ap-amount: #7a1a26; --ap-plate-sub: #6b4a2a;
+  --ap-screen: #10141c; --ap-screen-ink: #ffd75e; --ap-screen-lab: #fbf6e6; --ap-scan: rgba(0, 0, 0, 0.3);
+  --ap-btn: #f4ead0; --ap-btn-ink: #3a1d0c; --ap-btn-edge: #3a1d0c; --ap-btn-sh: #c8b48a;
+  --ap-go: #c9a24a; --ap-go-ink: #20202a; --ap-go-sh: #8a6a24; --ap-go-hov: #ffe08a;
+  --ap-off: #4a2a16; --ap-off-ink: #8a6040; --ap-off-edge: #2a1408;
+}
+#controls.ap[data-look="circuit_train"] .ap-plate:not(.ap-screen) { background: #f4ead0 repeating-linear-gradient(90deg, transparent 0 10px, rgba(122, 26, 38, 0.18) 10px 12px) 0 100% / 100% 4px no-repeat; }
+#controls.ap[data-look="circuit_train"] .ap-plate:not(.ap-screen)::after { content: ""; position: absolute; right: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #3e1f0e; box-shadow: inset 0 0 0 2px #c9a24a; }
+#controls.ap[data-look="circuit_train"] .ap-screen .ap-msg { font-family: var(--font-text); letter-spacing: 1px; }
+#controls.ap[data-look="circuit_train"] .ap-fx::before { content: ""; left: 0; right: 0; top: 50%; height: 2px; background: repeating-linear-gradient(90deg, #ffd75e 0 6px, transparent 6px 40px); opacity: 0.0; }
+#controls.ap[data-look="circuit_train"] .ap-fx::after { content: ""; left: 20px; right: 20px; bottom: 3px; height: 2px; background: #c9a24a; animation: cprock 1.2s steps(2) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes cprock { 50% { transform: translateY(-1px); } }
+
+/* SUNKEN GALLEON: wet ship timber, brass porthole screen, sea-green plates, bubbles rising through the screen */
+#controls.ap[data-look="circuit_galleon"] {
+  --ap-face: repeating-linear-gradient(0deg, #3e2c1c 0 10px, #24170c 10px 12px, #33241a 12px 22px, #24170c 22px 24px);
+  --ap-hi: #634a2e; --ap-lo: #140c06; --ap-rivet: #8a8a7a;
+  --ap-plate: #0a3a48; --ap-plate-edge: #c9a24a; --ap-plate-hi: #0e5a7a; --ap-plate-ink: #e8f4f0; --ap-plate-lab: #ffd75e; --ap-amount: #ffd75e; --ap-plate-sub: #8ac8c0;
+  --ap-screen: #04141e; --ap-screen-ink: #5ad8f8; --ap-screen-lab: #ffd75e; --ap-scan: rgba(90, 216, 248, 0.06);
+  --ap-slot: #04202e; --ap-slot-edge: #c9a24a;
+  --ap-btn: #e8dcb8; --ap-btn-ink: #24170c; --ap-btn-edge: #24170c; --ap-btn-sh: #a89a7a;
+  --ap-go: #2aa88a; --ap-go-ink: #04141e; --ap-go-sh: #1e7a64; --ap-go-hov: #5ad8b8;
+  --ap-off: #1a2a2a; --ap-off-ink: #4a6a6a; --ap-off-edge: #0a1414;
+}
+#controls.ap[data-look="circuit_galleon"] .ap-plate { box-shadow: inset 0 0 0 2px #c9a24a, inset 0 0 0 4px #8a6a2a; }
+#controls.ap[data-look="circuit_galleon"] .ap-screen::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; bottom: 0; z-index: 0;
+  background: radial-gradient(circle at 20% 80%, #bfe8ff 0 2px, transparent 2px), radial-gradient(circle at 70% 60%, #bfe8ff 0 1.5px, transparent 1.5px), radial-gradient(circle at 45% 90%, #bfe8ff 0 1px, transparent 1px);
+  background-size: 60px 60px; opacity: 0.5; animation: cpbubble 3s steps(15) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes cpbubble { from { background-position: 0 0; } to { background-position: 0 -60px; } }
+#controls.ap[data-look="circuit_galleon"] .ap-screen > * { position: relative; z-index: 1; }
+
+/* DESERT MIRAGE: sandstone blocks, gold and lapis trim, a papyrus plate, heat shimmer along the edges */
+#controls.ap[data-look="circuit_desert"] {
+  --ap-face: repeating-linear-gradient(90deg, #e8c894 0 70px, #c8a070 70px 72px, #dcb880 72px 142px, #c8a070 142px 144px);
+  --ap-edge: #8a6a44; --ap-hi: #f4dcb0; --ap-lo: #8a6a44; --ap-rivet: #3a6a9a;
+  --ap-plate: #f4e8c8; --ap-plate-edge: #c9a24a; --ap-plate-hi: #fffaf0; --ap-plate-ink: #3a2414; --ap-plate-lab: #3a6a9a; --ap-amount: #1a5a5a; --ap-plate-sub: #8a6a44;
+  --ap-screen: #1a5a5a; --ap-screen-ink: #ffd75e; --ap-screen-lab: #f4e8c8; --ap-scan: rgba(0, 0, 0, 0.12);
+  --ap-slot: #c8a070; --ap-slot-edge: #8a6a44;
+  --ap-btn: #f4e8c8; --ap-btn-ink: #3a2414; --ap-btn-edge: #8a6a44; --ap-btn-sh: #c8a070;
+  --ap-go: #3a6a9a; --ap-go-ink: #ffd75e; --ap-go-sh: #1e4a6a; --ap-go-hov: #5a8aba;
+  --ap-off: #c8a070; --ap-off-ink: #8a6a44; --ap-off-edge: #8a6a44;
+}
+#controls.ap[data-look="circuit_desert"] .ap-plate { box-shadow: inset 0 0 0 2px #c9a24a, inset 0 0 0 4px #3a6a9a; }
+#controls.ap[data-look="circuit_desert"] .ap-fx::before, #controls.ap[data-look="circuit_desert"] .ap-fx::after { content: ""; left: 0; right: 0; height: 4px;
+  background: repeating-linear-gradient(90deg, #3a6a9a 0 8px, #c9a24a 8px 12px, #e8c894 12px 20px, #c9a24a 20px 24px); }
+#controls.ap[data-look="circuit_desert"] .ap-fx::before { top: 0; animation: cpshimmer 1.4s steps(2) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap[data-look="circuit_desert"] .ap-fx::after { bottom: 0; }
+@keyframes cpshimmer { 50% { transform: translateX(2px); } }
+
+/* FROSTPEAK: carved ice with frosted plates, a deep-blue screen and glints running along the edge */
+#controls.ap[data-look="circuit_frost"] {
+  --ap-face: repeating-linear-gradient(90deg, #b4daf2 0 72px, #7aa8cc 72px 74px, #a6d2ee 74px 146px, #7aa8cc 146px 148px);
+  --ap-edge: #2a5478; --ap-hi: #ffffff; --ap-lo: #4a7aa4; --ap-rivet: #ffffff;
+  --ap-plate: #eef8ff; --ap-plate-edge: #9ac8e8; --ap-plate-hi: #ffffff; --ap-plate-ink: #1a4a7a; --ap-plate-lab: #2f4aa0; --ap-amount: #1a4a7a; --ap-plate-sub: #5a8ab8;
+  --ap-screen: #0e1a42; --ap-screen-ink: #9fe8c8; --ap-screen-lab: #eef8ff; --ap-scan: rgba(95, 208, 104, 0.06);
+  --ap-slot: #1a4a7a; --ap-slot-edge: #eef8ff;
+  --ap-btn: #ffffff; --ap-btn-ink: #1a4a7a; --ap-btn-edge: #2a5478; --ap-btn-sh: #9ac8e8;
+  --ap-go: #1a4a7a; --ap-go-ink: #eef8ff; --ap-go-sh: #0e2a4a; --ap-go-hov: #2f6aa8;
+  --ap-off: #9ac8e8; --ap-off-ink: #5a8ab8; --ap-off-edge: #7aa8cc;
+}
+#controls.ap[data-look="circuit_frost"] .ap-fx::before { content: ""; top: 0; width: 40px; height: 3px; left: -60px; background: linear-gradient(90deg, transparent, #ffffff, transparent); animation: apsweep 5s steps(40) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap[data-look="circuit_frost"] .ap-screen::before { content: ""; position: absolute; left: 2px; right: 2px; top: 2px; height: 14px; z-index: 0;
+  background: linear-gradient(180deg, rgba(95, 208, 104, 0.35), transparent); animation: cpaurora 4s steps(8) infinite alternate; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes cpaurora { from { opacity: 0.4; transform: translateX(-6px); } to { opacity: 1; transform: translateX(6px); } }
+#controls.ap[data-look="circuit_frost"] .ap-screen > * { position: relative; z-index: 1; }
+
+/* MIDNIGHT CARNIVAL: red and cream stripes, gold frame, marquee bulbs chasing round, a ticket-booth screen */
+#controls.ap[data-look="circuit_carnival"] {
+  --ap-face: repeating-linear-gradient(90deg, #b0283a 0 24px, #f4e8cc 24px 48px);
+  --ap-edge: #3a0a14; --ap-hi: #ffd75e; --ap-lo: #7a1424; --ap-rivet: transparent;
+  --ap-plate: #3a1a5a; --ap-plate-edge: #ffd75e; --ap-plate-hi: #4a2a6a; --ap-plate-ink: #f4e8cc; --ap-plate-lab: #ffd75e; --ap-amount: #ffd75e; --ap-plate-sub: #c8a8e0;
+  --ap-screen: #120c2a; --ap-screen-ink: #ff9ae0; --ap-screen-lab: #ffd75e; --ap-scan: rgba(0, 0, 0, 0.25);
+  --ap-slot: #3a1a5a; --ap-slot-edge: #ffd75e;
+  --ap-btn: #ffd75e; --ap-btn-ink: #3a0a14; --ap-btn-edge: #3a0a14; --ap-btn-sh: #c99a1e;
+  --ap-go: #d8404a; --ap-go-ink: #fff4d0; --ap-go-sh: #7a1424; --ap-go-hov: #f05a64;
+  --ap-off: #5a3a4a; --ap-off-ink: #8a6a7a; --ap-off-edge: #3a1a2a;
+}
+#controls.ap[data-look="circuit_carnival"] .ap-plate { box-shadow: inset 0 0 0 2px #ffd75e, inset 0 0 0 4px #3a0a14; }
+#controls.ap[data-look="circuit_carnival"] .ap-fx::before, #controls.ap[data-look="circuit_carnival"] .ap-fx::after { content: ""; left: 6px; right: 6px; height: 4px;
+  background: repeating-linear-gradient(90deg, #fff4a0 0 4px, transparent 4px 8px, #a8862a 8px 12px, transparent 12px 16px, #a8862a 16px 20px, transparent 20px 24px);
+  animation: cpchase 0.6s steps(3) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+#controls.ap[data-look="circuit_carnival"] .ap-fx::before { top: 3px; }
+#controls.ap[data-look="circuit_carnival"] .ap-fx::after { bottom: 2px; animation-direction: reverse; }
+@keyframes cpchase { from { background-position: 0 0; } to { background-position: 24px 0; } }
+
+/* THE LIGHTHOUSE: tarred planks, rope trim, a brass plate, and the lamp's beam sweeping over the screen */
+#controls.ap[data-look="circuit_lighthouse"] {
+  --ap-face: repeating-linear-gradient(90deg, #6a4426 0 40px, #2a1a10 40px 42px, #5a3820 42px 82px, #2a1a10 82px 84px);
+  --ap-edge: #0c0806; --ap-hi: #c8b078; --ap-lo: #2a1a10; --ap-rivet: #c9a24a;
+  --ap-plate: #14305a; --ap-plate-edge: #c8b078; --ap-plate-hi: #1e4070; --ap-plate-ink: #e8dcb8; --ap-plate-lab: #e8b020; --ap-amount: #fff4c0; --ap-plate-sub: #9ab0c8;
+  --ap-screen: #0a0e18; --ap-screen-ink: #fff4c0; --ap-screen-lab: #d8323a; --ap-scan: rgba(0, 0, 0, 0.3);
+  --ap-btn: #e8dcb8; --ap-btn-ink: #2a1a10; --ap-btn-edge: #2a1a10; --ap-btn-sh: #a8987a;
+  --ap-go: #d8323a; --ap-go-ink: #ffffff; --ap-go-sh: #8a1a1a; --ap-go-hov: #f05a4a;
+  --ap-off: #3e2614; --ap-off-ink: #7a5a3a; --ap-off-edge: #2a1a10;
+}
+#controls.ap[data-look="circuit_lighthouse"] .ap-fx::before, #controls.ap[data-look="circuit_lighthouse"] .ap-fx::after { content: ""; left: 4px; right: 4px; height: 3px;
+  background: repeating-linear-gradient(135deg, #c8b078 0 3px, #8a7448 3px 6px); }
+#controls.ap[data-look="circuit_lighthouse"] .ap-fx::before { top: 2px; }
+#controls.ap[data-look="circuit_lighthouse"] .ap-fx::after { bottom: 2px; }
+#controls.ap[data-look="circuit_lighthouse"] .ap-screen::before { content: ""; position: absolute; top: 2px; bottom: 2px; width: 36px; left: -40px; z-index: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 192, 0.3), transparent); animation: cpbeam 6s steps(30) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes cpbeam { 0% { transform: translateX(0); } 30%, 100% { transform: translateX(260px); } }
+#controls.ap[data-look="circuit_lighthouse"] .ap-screen > * { position: relative; z-index: 1; }
+
+/* THE INFERNO: obsidian with molten seams that breathe, iron plates, an ember-red screen */
+#controls.ap[data-look="circuit_inferno"] {
+  --ap-face: #160606; --ap-edge: #ff6a1a; --ap-hi: #3e1c14; --ap-lo: #050101; --ap-rivet: #ffb020;
+  --ap-plate: #0e0404; --ap-plate-edge: #7a1a06; --ap-plate-hi: #240d0a; --ap-plate-ink: #f4d8c0; --ap-plate-lab: #ff6a1a; --ap-amount: #ffe08a; --ap-plate-sub: #a8705a;
+  --ap-screen: #0a0202; --ap-screen-ink: #ff6a1a; --ap-screen-lab: #ffe08a; --ap-scan: rgba(255, 106, 26, 0.06);
+  --ap-slot: #1c0808; --ap-slot-edge: #7a1a06;
+  --ap-btn: #2e1e1c; --ap-btn-ink: #ffb020; --ap-btn-edge: #7a1a06; --ap-btn-sh: #0e0606; --ap-btn-hov: #4a2a24;
+  --ap-go: #ff6a1a; --ap-go-ink: #120404; --ap-go-sh: #a8321a; --ap-go-hov: #ffb020;
+  --ap-off: #1a0a08; --ap-off-ink: #4a2a20; --ap-off-edge: #2a0e0a;
+  animation: cpmolten 3s steps(3) infinite alternate; animation-delay: calc(-1 * var(--ap-t, 0ms));
+}
+@keyframes cpmolten { from { box-shadow: inset 0 0 0 2px #7a1a06, inset 0 4px 0 2px #3e1c14, inset 0 -4px 0 2px #050101, 6px 0 0 0 rgba(0, 0, 0, 0.35), -6px 0 0 0 rgba(0, 0, 0, 0.35); }
+  to { box-shadow: inset 0 0 0 2px #ffb020, inset 0 0 0 4px #ff6a1a, inset 0 -4px 0 2px #050101, 6px 0 0 0 rgba(0, 0, 0, 0.35), -6px 0 0 0 rgba(0, 0, 0, 0.35); } }
+#controls.ap[data-look="circuit_inferno"] .ap-plate { box-shadow: inset 0 0 0 2px #7a1a06, inset 0 0 0 3px #ff6a1a; }
+#controls.ap[data-look="circuit_inferno"] .ap-fx::after { content: ""; left: 0; right: 0; bottom: 0; height: 6px;
+  background: repeating-linear-gradient(90deg, #ff6a1a 0 3px, #ffb020 3px 5px, transparent 5px 9px, #c8380c 9px 12px, transparent 12px 16px); animation: cpembers 0.5s steps(2) infinite; animation-delay: calc(-1 * var(--ap-t, 0ms)); }
+@keyframes cpembers { 50% { transform: translateY(-1px); opacity: 0.7; } }
+
+/* ---------- readable hand results: one dark plate above the cards, the spot dims under a live hand ---------- */
+body[data-scene^="circuit_"] .seat .hand.finished { opacity: 1; }
+body[data-scene^="circuit_"] .seat .hand { gap: 3px; }
+body[data-scene^="circuit_"] .seat .hand .hand-info {
+  order: -1; position: relative; z-index: 4; gap: 5px; padding: 3px 5px; flex-wrap: nowrap; width: max-content;
+  background: rgba(10, 8, 14, 0.9); border: 2px solid rgba(255, 255, 255, 0.28); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+body[data-scene^="circuit_"] .seat .hand .hand-info:has(.total:empty):not(:has(.result)) { display: none; }
+body[data-scene^="circuit_"] .seat .hand .hand-info .total { margin: 0; }
+body[data-scene^="circuit_"] .seat .hand.finished .hand-bet { display: none; }
+body[data-scene^="circuit_"] .seat .hand .hand-bet { font-size: 16px; text-shadow: 1px 1px 0 #000; }
+body[data-scene^="circuit_"] .seat .hand-tags { order: -2; color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
+body[data-scene^="circuit_"] .seat-spot { transition: filter 0.3s, opacity 0.3s; }
+body[data-scene^="circuit_"] .seat-spot.busy { filter: brightness(0.5) saturate(0.5); opacity: 0.6; }
