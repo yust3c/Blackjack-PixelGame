@@ -41,6 +41,7 @@
     if (window.SceneEvents) window.SceneEvents.stop();
     if (window.FXLayer) window.FXLayer.stop();
     if (window.Tournament) window.Tournament.leave();
+    if (window.Notebook) window.Notebook.stop();
     if (window.GameSounds) { GameSounds.stop(); GameSounds.closeSettings(); }
     $('game').hidden = true;
     $('lore').hidden = true;
@@ -507,6 +508,7 @@
     storeRun(g, false);
 
     if (mode.type === 'practice') {
+      if (window.Notebook) window.Notebook.roundEnd(g);   // lesson spots, exam hands and quizzes (js/notebook.js)
       if (g.broke) {
         showOverlay('Out of chips', '<p>Practice is free: take another 1000 and keep learning.</p>', [
           { label: 'Refill 1000', primary: true, run: () => { g.bankroll += 1000; hideOverlay(); g.say('Chips refilled.'); render(); } },
@@ -984,6 +986,11 @@
     const fb = coach.feedback
       ? `<p class="feedback ${coach.feedback.ok ? 'ok' : 'bad'}">${coach.feedback.text}</p>` : '';
     const acc = coach.total ? `${coach.correct}/${coach.total} correct (${Math.round((coach.correct / coach.total) * 100)}%)` : 'No decisions yet';
+    // the Practice Notebook (js/notebook.js): during an exam the hints and the count are locked
+    const NB = window.Notebook;
+    const examOn = !!(NB && NB.inExam());
+    const lock = examOn ? ' disabled' : '';
+    const lockMark = examOn ? '<span class="lk">🔒</span>' : '';
     const count = coach.count ? `
       <div class="count">
         <div><span class="stat-label">Running</span><strong>${signed(game.runningCount)}</strong></div>
@@ -994,15 +1001,17 @@
       <div class="coach-head">
         <h2>Coach</h2>
         <div class="toggles">
-          <button class="toggle${coach.hints ? ' on' : ''}" data-toggle="hints" aria-pressed="${coach.hints}">Hints</button>
-          <button class="toggle${coach.count ? ' on' : ''}" data-toggle="count" aria-pressed="${coach.count}">Count</button>
+          <button class="toggle${coach.hints ? ' on' : ''}" data-toggle="hints" aria-pressed="${coach.hints}"${lock}>${lockMark}Hints</button>
+          <button class="toggle${coach.count ? ' on' : ''}" data-toggle="count" aria-pressed="${coach.count}"${lock}>${lockMark}Count</button>
+          ${NB ? NB.toggleHTML() : ''}
         </div>
       </div>
       ${count}
       ${advice ? `<p class="advice">${advice}</p>` : ''}
       ${fb}
       <p class="accuracy">${acc}</p>
-      ${coach.count ? '<p class="legend">Hi-Lo: 2-6 = +1 · 7-9 = 0 · 10-A = −1. True count = running ÷ decks left.</p>' : ''}`;
+      ${coach.count ? '<p class="legend">Hi-Lo: 2-6 = +1 · 7-9 = 0 · 10-A = −1. True count = running ÷ decks left.</p>' : ''}
+      ${NB ? NB.coachHTML(game) : ''}`;
   }
 
   // ======================================================================
@@ -1011,7 +1020,10 @@
   function doAct(action) {
     if (!game) return;
     const rec = coach ? recommendedAction() : null;
+    const a = game.active, hand = a && game.seats[a.seat].hands[a.hand];
+    const info = rec && hand ? { kind: 'action', cards: hand.cards.slice(), up: game.dealerUpCard(), rec, action, split: !!hand.fromSplit } : null;
     if (!game.act(action)) return;
+    if (info && window.Notebook) window.Notebook.decision(info);
     if (coach && rec) {
       coach.total++;
       if (rec === action) {
@@ -1026,7 +1038,9 @@
 
   function doInsurance(seatIndex, take) {
     const right = game.trueCount >= 3;
+    const tc = game.trueCount;
     if (!game.decideInsurance(seatIndex, take)) return;
+    if (coach && window.Notebook) window.Notebook.decision({ kind: 'insurance', right, take, tc });
     if (coach) {
       coach.total++;
       if (take === right) { coach.correct++; coach.feedback = { ok: true, text: `Correct: ${take ? 'take' : 'decline'} insurance.` }; }
@@ -1281,6 +1295,7 @@
   function startDeal() {
     if (mode.type === 'circuit' && window.Tournament && window.Tournament.over()) return;   // the tournament is over: its window is up
     if (game.dealProblem()) { render(); return; }
+    if (mode.type === 'practice' && window.Notebook && !window.Notebook.beforeDeal(game)) { render(); return; }   // an exam question waits for its answer
     if (coach) coach.feedback = null;
     undoStack = [];
     const g = game;
@@ -1317,6 +1332,8 @@
   if (window.Prefs) window.Prefs.onChange(() => { if (game) { game.delay = window.Prefs.delay(); game.botPace = window.Prefs.botPace(); } });
 
   window.__blackjack = () => game; // handy for debugging in the browser console
+  // The Practice Notebook (js/notebook.js) keeps its lessons and grades in save.notebook.
+  if (window.Notebook) window.Notebook.init({ save: () => save, store: () => M.store(save), game: () => game, coach: () => coach, render: () => render() });
   // The Tournament Circuit (js/tournament.js) reads and writes save.circuit and starts its tables through here.
   if (window.Tournament) window.Tournament.init({
     save: () => save,

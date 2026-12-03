@@ -24,7 +24,7 @@
   // streak: { last: 'YYYY-MM-DD', count, best } days in a row with a finished Daily
   // lastSession: { label, at, stats } the numbers of the last table you left (js/sessionstats.js), for Profile > Stats
   // prestige: { [difficultyId]: 0..3 } Endless prestige rank of each table (js/prestige.js)
-  const blankSave = () => ({ challengeWins: {}, endless: {}, runs: {}, daily: {}, streak: { last: '', count: 0, best: 0 }, lastSession: null, prestige: {}, circuit: { tickets: 1, wins: {}, best: {}, met: {}, chain: 0, empty: '', debt: false } });
+  const blankSave = () => ({ challengeWins: {}, endless: {}, runs: {}, daily: {}, streak: { last: '', count: 0, best: 0 }, lastSession: null, prestige: {}, circuit: { tickets: 1, wins: {}, best: {}, met: {}, chain: 0, empty: '', debt: false }, notebook: { lesson: 0, open: false, best: {}, practice: {} } });
   function endlessRecord(save, id) {
     if (!save.endless[id]) save.endless[id] = { objectives: 0, best: 0 };
     return save.endless[id];

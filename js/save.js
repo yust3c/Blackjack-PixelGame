@@ -52,9 +52,11 @@
       if (isObj(data.progress) && !isObj(data.progress.prestige)) data.progress.prestige = {};
       return data;
     },
-    // 8 -> 9: the Tournament Circuit (js/tournament.js) keeps its tickets, wins, best scores and the secret bots met.
+    // 8 -> 9: the Tournament Circuit (js/tournament.js) keeps its tickets, wins, best scores and the secret bots met,
+    // and the Practice Notebook (js/notebook.js) its open lesson and the best grade of each exam.
     9: (data) => {
       if (isObj(data.progress) && !isObj(data.progress.circuit)) data.progress.circuit = { tickets: 1, wins: {}, best: {}, met: {}, chain: 0, empty: '', debt: false };
+      if (isObj(data.progress) && !isObj(data.progress.notebook)) data.progress.notebook = { lesson: 0, open: false, best: {}, practice: {} };
       return data;
     },
   };
