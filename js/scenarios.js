@@ -632,6 +632,7 @@
   };
 
   function forMode(type, difficulty) {
+    if (type === 'circuit') return root.Tournament ? root.Tournament.sceneOf(difficulty) : null;   // a Tournament Circuit casino (js/tournament.js)
     if (type !== 'challenge' && type !== 'endless') return null;
     const row = BY_DIFFICULTY[difficulty] || BY_DIFFICULTY.easy;
     return row[type];

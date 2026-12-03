@@ -42,6 +42,7 @@
     const it = { id, d, st, ev: null };
     it.room = mk(W * S, H * S); d.room(P(it.room.getContext('2d')), st);
     it.table = mk(W * S, H * S); drawTable(P(it.table.getContext('2d')), d); if (d.tableExtra) d.tableExtra(P(it.table.getContext('2d')), st);
+    it.bare = mk(W * S, H * S); drawTable(P(it.bare.getContext('2d')), d, true); if (d.tableExtra) d.tableExtra(P(it.bare.getContext('2d')), st);
     it.over = mk(W * S, H * S); if (d.over) d.over(P(it.over.getContext('2d')), st);
     it.cvs = mk(W * S, H * S); it.cvs.className = 'circuit-art'; it.p = P(it.cvs.getContext('2d')); it.g = it.p.g;
     items[id] = it;
@@ -58,7 +59,7 @@
     g.drawImage(it.room, 0, 0, W, H);
     if (e && e.bg) e.bg(p, k, st, t);
     d.bg(p, t, st);
-    g.drawImage(it.table, 0, 0, W, H);
+    g.drawImage(it === cur ? it.bare : it.table, 0, 0, W, H);   // at the game's table, no sample cards on the felt
     d.fg(p, t, st);
     if (e && e.fg) e.fg(p, k, st, t);
     g.drawImage(it.over, 0, 0, W, H);

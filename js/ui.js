@@ -40,6 +40,7 @@
     if (window.TableFX) window.TableFX.reset();
     if (window.SceneEvents) window.SceneEvents.stop();
     if (window.FXLayer) window.FXLayer.stop();
+    if (window.Tournament) window.Tournament.leave();
     if (window.GameSounds) { GameSounds.stop(); GameSounds.closeSettings(); }
     $('game').hidden = true;
     $('lore').hidden = true;
@@ -150,10 +151,12 @@
     }
     if (loreTab === 'legends') body = legends();
     if (loreTab === 'letter') body = letter();
+    if (loreTab === 'rare') body = window.Tournament ? window.Tournament.rareHTML() : '';
     const legOpen = C ? Object.keys(L.LEGENDS || {}).filter((name) => { const b = C.CATALOG.find((c) => c.set === name && c.type === 'back'); return b && C.isUnlocked(b.id); }).length : 0;
     const tab = (k, label, cls = '') => `<button type="button" class="lore-tab${cls}${loreTab === k ? ' on' : ''}" data-lore-tab="${k}">${label}</button>`;
     const tabs = tab('dealers', 'Dealers') + tab('legends', 'Legends')
-      + (her ? tab('letter', 'A Letter', ' her') : `<span class="lore-tab off">${lockIcon()} ???</span>`);
+      + (her ? tab('letter', 'A Letter', ' her') : `<span class="lore-tab off">${lockIcon()} ???</span>`)
+      + (window.Tournament ? tab('rare', 'Rare Encounters', ' cb-lore-tab') : '');
     $('lore').innerHTML = `
       <div class="lore-head">
         <button class="btn btn-ghost" data-lore-back>Back</button>
@@ -163,6 +166,7 @@
       ${L.chaptersOpen ? `<div class="lore-count">Chapters <b>${L.chaptersOpen()}/${L.chaptersTotal()}</b> · Legends <b>${legOpen}/${Object.keys(L.LEGENDS || {}).length}</b></div>` : ''}
       <div class="lore-tabs">${tabs}</div>
       ${body}`;
+    if (loreTab === 'rare' && window.Tournament) window.Tournament.fillRare($('lore'));
   }
 
   function runLine(type, diffId) {
@@ -221,6 +225,7 @@
           ${endless}
         </article>
       </div>
+      ${window.Tournament ? window.Tournament.menuButton() : ''}
       ${dailyCard()}
       <div class="menu-extras">
         ${window.Cosmetics && window.Cosmetics.playerName ? `<button class="btn btn-ghost extra-btn" data-locker="profile">Profile</button>` : ''}
@@ -295,7 +300,7 @@
   // cards are dealt, with that hand's bets already taken and no shoe. Closing the game mid-hand
   // therefore loses those bets and reshuffles, so quitting can't undo a bad hand or peek at cards.
   const runKey = (type, diffId) => `${type}:${diffId}`;
-  const resumable = (type) => type === 'challenge' || type === 'endless';
+  const resumable = (type) => type === 'challenge' || type === 'endless' || type === 'circuit';
   function savedRun(type, diffId) { return (save.runs || {})[runKey(type, diffId)] || null; }
   function snapshot(g, midHand) {
     return {
@@ -306,6 +311,7 @@
       shoe: midHand ? null : { cards: g.shoe.cards, roundsDealt: g.shoe.roundsDealt, runningCount: g.runningCount },
       achievements: window.Achievements && window.Achievements.sessionState ? window.Achievements.sessionState() : null,
       stats: window.SessionStats ? window.SessionStats.state() : null,
+      circuit: mode.type === 'circuit' && window.Tournament ? window.Tournament.state() : undefined,
     };
   }
   function storeRun(g, midHand) {
@@ -395,6 +401,12 @@
       rules = { startingBankroll: d.start, minBet: d.minBet, maxBet: d.maxBet, maxBots: d.maxBots };
       label = `Challenge · ${d.name}`;
       coach = null;
+    } else if (type === 'circuit') {
+      // diffId is the tournament (js/tournament.js): its chips, bet limits and six bots.
+      const T = window.Tournament;
+      rules = T.rules(diffId);
+      label = `Circuit · Stop ${T.TOURS.findIndex((t) => t.id === diffId) + 1} of ${T.TOURS.length}`;
+      coach = null;
     } else if (type === 'daily') {
       // diffId is the casino of the day (see Modes.dailyDifficulty); the table itself is always the Daily one.
       const D = M.DAILY;
@@ -427,19 +439,23 @@
     game = new BJ.Game({ rules, onUpdate: render, onRoundEnd: roundEnd,
       delay: P ? P.delay() : undefined, botPace: P ? P.botPace() : undefined,
       // the Daily shoe is shuffled from the day's seed, so every player (and every retry) gets the same cards
-      shoeRng: type === 'daily' ? M.seededRng(M.daySeed(mode.day)) : undefined });
+      shoeRng: type === 'daily' ? M.seededRng(M.daySeed(mode.day)) : undefined,
+      // at a Circuit table the bots bet their own chips in their own style
+      bots: type === 'circuit' ? window.Tournament.brain : undefined });
     activeChip = CHIPS.find((v) => v >= game.rules.minBet) || CHIPS[0];
 
     if (run) {
       restoreRun(game, run);
+      if (type === 'circuit') window.Tournament.begin(game, diffId, run.circuit);
       game.lastBets = game.seats.map((s) => (s.type === 'player' ? s.bet : 0));
       const first = game.playerSeats()[0];
       selectedSeat = first ? first.index : null;
       game.say(`Welcome back. ${fmt(game.bankroll)} chips, hand ${game.handNumber + 1}.${run.shoe ? '' : ' The last hand was left unfinished, so its bets are lost.'}`);
     } else {
       if (resumable(type)) clearRun(type, diffId);
-      // The table starts empty: the player picks their seats and any bots.
-      if (type === 'daily') game.say(`Today's deal: ${M.DAILY.hands} hands. Pick your seats.`);
+      // The table starts empty: the player picks their seats and any bots (a Circuit table comes seated).
+      if (type === 'circuit') { window.Tournament.begin(game, diffId, null); selectedSeat = window.Tournament.YOU; }
+      else if (type === 'daily') game.say(`Today's deal: ${M.DAILY.hands} hands. Pick your seats.`);
       else game.say(game.rules.maxBots > 0
         ? 'Pick a seat. Two bets are needed: play two seats or add a bot.'
         : 'Pick two seats. No bots here, you play both hands.');
@@ -466,7 +482,8 @@
     // Now and then something happens in the room (js/sceneevents.js).
     // An Endless table at a prestige rank shows that rank's scenery (body.dataset.scene); its events stay the base room's.
     const look = document.body.dataset.scene || null;
-    if (window.SceneEvents) window.SceneEvents.start(game, window.Scenarios ? Scenarios.forMode(sceneType, diffId) : null, look);
+    if (type === 'circuit') { if (window.CircuitEvents) window.CircuitEvents.start(game, Scenarios.forMode(type, diffId)); }
+    else if (window.SceneEvents) window.SceneEvents.start(game, window.Scenarios ? Scenarios.forMode(sceneType, diffId) : null, look);
     // Pixel effects over the room and the table (js/fxlayer.js): scene life, events, wins and unlocks.
     if (window.FXLayer) window.FXLayer.start(game, window.Scenarios ? Scenarios.forMode(sceneType, diffId) : null, look);
     // Table sounds follow the game, and the scene's music plays (js/gamesounds.js, js/music.js).
@@ -481,6 +498,12 @@
     if (window.Achievements) window.Achievements.roundEnd(g);
     if (window.SceneEvents && window.SceneEvents.roundEnd) window.SceneEvents.roundEnd(g);
     if (window.FXLayer) window.FXLayer.roundEnd(g);
+    if (mode.type === 'circuit') {
+      // the tournament counts the bots' chips; when it is over the run is not kept
+      if (window.Tournament.roundEnd(g)) clearRun('circuit', mode.difficulty); else storeRun(g, false);
+      render();
+      return;
+    }
     storeRun(g, false);
 
     if (mode.type === 'practice') {
@@ -757,6 +780,7 @@
     $('message').textContent = game.message;
     // Seat 1 is "first base", on the dealer's left, so it renders on the right.
     $('seats').innerHTML = game.seats.map(renderSeat).join('');
+    if (mode.type === 'circuit' && window.Tournament) window.Tournament.decorate($('seats'));
     renderControls();
     renderCoach();
     if (window.StatsView) { window.StatsView.refresh(); $('stats-btn').classList.toggle('on', window.StatsView.isOpen()); }
@@ -764,6 +788,12 @@
   }
 
   function renderGoal() {
+    if (mode.type === 'circuit') {   // the side panel (js/tournament.js) shows the hands and the standings
+      $('goal-stat').hidden = true;
+      $('progress').hidden = true;
+      if (window.Tournament) window.Tournament.hud(game);
+      return;
+    }
     let goal = null;
     let start = 0;
     let label = 'Goal';
@@ -1034,6 +1064,7 @@
       else startMode(d.start, d.start === 'daily' ? M.dailyDifficulty(M.localDay()) : d.diff);
       return;
     }
+    if (d.circuitOpen !== undefined) { if (window.Tournament) window.Tournament.open(); return; }
     if (d.locker !== undefined) { openSection(d.locker); return; }
     if (d.lore !== undefined) { showLore(); return; }
     if (d.settings !== undefined) { window.GameSounds.openSettings(); return; }
@@ -1248,6 +1279,7 @@
   window.addEventListener('click', (e) => { if (swallowClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   function startDeal() {
+    if (mode.type === 'circuit' && window.Tournament && window.Tournament.over()) return;   // the tournament is over: its window is up
     if (game.dealProblem()) { render(); return; }
     if (coach) coach.feedback = null;
     undoStack = [];
@@ -1263,6 +1295,7 @@
     if (resumable(mode.type) && game.phase === 'betting') { storeRun(game, false); showMenu(); return; }
     const lose = mode.type === 'practice' ? '<p>Your practice chips are not saved.</p>'
       : mode.type === 'daily' ? '<p>This Daily try ends here and does not count. You can play it again from the menu.</p>'
+        : mode.type === 'circuit' ? '<p>Your tournament is saved (continue it from the Circuit page), but this hand is unfinished: its bets are lost.</p>'
         : '<p>Your run is saved, but this hand is unfinished: its bets are lost.</p>';
     showOverlay('Leave the table?', lose, [
       { label: 'Leave', primary: true, run: showMenu },
@@ -1284,6 +1317,18 @@
   if (window.Prefs) window.Prefs.onChange(() => { if (game) { game.delay = window.Prefs.delay(); game.botPace = window.Prefs.botPace(); } });
 
   window.__blackjack = () => game; // handy for debugging in the browser console
+  // The Tournament Circuit (js/tournament.js) reads and writes save.circuit and starts its tables through here.
+  if (window.Tournament) window.Tournament.init({
+    save: () => save,
+    store: (withRun) => { M.store(save); if (withRun && game && mode && mode.type === 'circuit') storeRun(game, false); },
+    start: (id, run) => startMode('circuit', id, run || undefined),
+    menu: showMenu,
+    savedRun: (id) => savedRun('circuit', id),
+    clearRun: (id) => clearRun('circuit', id),
+    overlay: (title, html, buttons) => showOverlay(title, html, buttons),
+    hideOverlay: () => hideOverlay(),
+    render: () => render(),
+  });
   // The actions panel only exists on the stage's 3/4 view: redraw the controls when the layout or the scene changes.
   new MutationObserver(() => { if (game && $('game') && !$('game').hidden) renderControls(); })
     .observe(document.body, { attributes: true, attributeFilter: ['data-view', 'data-scene'] });

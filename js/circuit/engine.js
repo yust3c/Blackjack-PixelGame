@@ -169,7 +169,8 @@
   }
 
   // ---------------------------------------------------------------- table, felt, scoreboard, tray (half-pixel detail)
-  function drawTable(p, d) {
+  // bare: no sample cards and chips on the felt (the game's own table, where the real cards are dealt on top)
+  function drawTable(p, d, bare) {
     const { cx, cy, rx, ry, frx, fry, apron } = T3; const R = d.rail; const st = 1 / S;
     const metal = R.metal || '#c9a24a';
     // contact shadow on the floor
@@ -229,10 +230,12 @@
       if (!back) { const c = red ? '#d8323a' : '#20202a'; p.rect(x + 0.5, y + 0.5, 0.5, 1, c); p.rect(x + 1.5, y + 2.5, 2, 2, c); p.hp(x + 2, y + 2, c); p.rect(x + 4, y + 5.5, 0.5, 1, c); }
       else { p.rect(x + 0.5, y + 0.5, 4, 6, d.cardBack2 || '#fbf6e6', 0.3); p.rect(x + 1, y + 1, 3, 5, back); p.hp(x + 2.5, y + 3.5, d.cardBack2 || '#fbf6e6', 0.6); }
     };
-    card(cx - 6, cy + 3, true); card(cx, cy + 3, false, d.cardBack);
-    [[1, 0], [3, 1], [5, 0]].forEach(([i, red]) => { const [x, y] = spots[i]; card(x - 4, y - 9, red); card(x - 1, y - 8, !red); });
+    if (!bare) {
+      card(cx - 6, cy + 3, true); card(cx, cy + 3, false, d.cardBack);
+      [[1, 0], [3, 1], [5, 0]].forEach(([i, red]) => { const [x, y] = spots[i]; card(x - 4, y - 9, red); card(x - 1, y - 8, !red); });
+    }
     const chip = (x, y, col) => { p.rect(x - 1.5, y, 4, 1, col); p.rect(x - 1.5, y + 1, 4, 0.5, '#000', 0.4); p.hp(x - 1, y, '#fff', 0.8); p.hp(x + 1, y, '#fff', 0.8); p.hp(x, y + 0.5, '#fff', 0.5); };
-    [1, 2, 3, 5].forEach((i, k) => { const [x, y] = spots[i]; const col = ['#d8323a', '#2b2b33', '#3a6fd8', '#5fd068'][k]; for (let s = 0; s < 2 + (k % 2); s++) chip(x, y + 0.5 - s, col); });
+    if (!bare) [1, 2, 3, 5].forEach((i, k) => { const [x, y] = spots[i]; const col = ['#d8323a', '#2b2b33', '#3a6fd8', '#5fd068'][k]; for (let s = 0; s < 2 + (k % 2); s++) chip(x, y + 0.5 - s, col); });
     // dealer rack, shoe, discard
     p.rect(cx - 16, cy - 3.5, 32, 3.5, R.dark); p.rect(cx - 16, cy - 3.5, 32, 0.5, metal);
     ['#d8323a', '#3a6fd8', '#f2b233', '#2b2b33', '#e04fa8', '#7d4fd0', '#5fd068', '#fbf6e6'].forEach((c, i) => { p.rect(cx - 15 + i * 4, cy - 3, 3, 2, c); p.rect(cx - 15 + i * 4, cy - 1.5, 3, 0.5, '#000', 0.35); for (let k = 0; k < 3; k++) p.hp(cx - 14.5 + i * 4 + k, cy - 3, '#fff', 0.45); });

@@ -122,6 +122,9 @@
       this.handNumber = 0;
       this._waiter = null;
       this._botNameIndex = 0;
+      // options.bots: a mode can run the bots itself (the Tournament Circuit, js/tournament.js):
+      // { bet(seat, game) -> stake (0 sits the hand out), act(seat, h, actions, game) -> action, afford(seat, h, game) -> bool }
+      this.bots = options.bots || null;
     }
 
     // ---------- helpers ----------
@@ -300,7 +303,7 @@
 
       for (const seat of this.seats) {
         seat.hands = [];
-        if (seat.type === 'bot') seat.bet = BOT_BETS[Math.floor(this.rng() * BOT_BETS.length)];
+        if (seat.type === 'bot') seat.bet = this.bots ? Math.max(0, this.bots.bet(seat, this) || 0) : BOT_BETS[Math.floor(this.rng() * BOT_BETS.length)];
         if (seat.type && seat.bet > 0) {
           if (seat.type === 'player') this.bankroll -= seat.bet;
           seat.hands = [newHand(seat.bet)];
@@ -414,7 +417,7 @@
       const none = { hit: false, stand: false, double: false, split: false, surrender: false };
       if (!hand || hand.done) return none;
       const firstTwo = hand.cards.length === 2;
-      const canAfford = seat.type === 'bot' || this.bankroll >= hand.bet;
+      const canAfford = seat.type === 'bot' ? (!this.bots || this.bots.afford(seat, handIndex, this)) : this.bankroll >= hand.bet;
       return {
         hit: true,
         stand: true,
@@ -452,7 +455,9 @@
           this.say(`${seat.name} is thinking…`);
           this.update();
           await this.pause(1.2);
-          action = NS.basicStrategy(hand.cards, this.dealerUpCard(), this.availableActions(seat.index, h));
+          const can = this.availableActions(seat.index, h);
+          action = this.bots ? this.bots.act(seat, h, can, this) : NS.basicStrategy(hand.cards, this.dealerUpCard(), can);
+          if (!can[action]) action = 'stand';
         } else {
           this.say(seat.hands.length > 1 ? `${seat.name}: hand ${h + 1} of ${seat.hands.length}. Your move.` : `${seat.name}: your move.`);
           this.update();

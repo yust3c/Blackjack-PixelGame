@@ -452,7 +452,7 @@
     session.dealerBustStreak = dealerTotal > 21 ? session.dealerBustStreak + 1 : 0;
     if (session.dealerBustStreak >= 3) unlock('dealer_streak');
     if (session.dealerBustStreak >= 5) unlock('dealer_collapse');
-    if (game.seats.length >= 7 && game.seats.every((st) => st.type)) unlock('full_table');
+    if (session.mode !== 'circuit' && game.seats.length >= 7 && game.seats.every((st) => st.type)) unlock('full_table');
     const bots = game.seats.filter((st) => st.type === 'bot' && st.hands && st.hands.length);
     if (bots.length >= 2 && bots.every((st) => st.hands.every((h) => h.result === 'bust')) && roundNet > 0) unlock('last_standing');
     if (bots.length >= 3) unlock('company');

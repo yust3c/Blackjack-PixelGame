@@ -6,7 +6,8 @@ body[data-stage] #scene-backdrop .scene-art canvas.circuit-art {
 /* invisible box where the dealer's head is, so the speech bubbles know where to point */
 body[data-stage] #scene-backdrop .scene-art .circuit-dl { position: absolute; pointer-events: none;
   left: calc(var(--stage-x) + 672px * var(--stage-s)); top: calc(var(--stage-y) + 200px * var(--stage-s)); width: calc(192px * var(--stage-s)); height: calc(224px * var(--stage-s)); }
-body:not([data-stage]) #scene-backdrop .scene-art canvas.circuit-art { width: 100%; height: auto; image-rendering: pixelated; display: block; }
+/* phones: the casino fills the screen behind the page like the other rooms, the dealer just above the table */
+body:not([data-stage]) #scene-backdrop .scene-art canvas.circuit-art { position: absolute; left: 50%; top: 0; width: 1500px; height: 844px; transform: translateX(-50%); image-rendering: pixelated; display: block; }
 
 /* ================= the seven Circuit looks for the actions panel ================= */
 /* MIDNIGHT EXPRESS: mahogany carriage panel, brass rails, a cream ticket plate and a departures board screen */
