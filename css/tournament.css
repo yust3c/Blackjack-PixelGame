@@ -41,6 +41,14 @@
 .cs-dots button.lk.on { background: var(--muted); }
 .cs-note { margin: 0; text-align: center; font-size: 19px; color: var(--muted); }
 .cs-note.warn { color: var(--lose); }
+/* The whole page fits the window without scrolling: tighter spacing, and the picture shrinks with the window height. */
+.menu.circuit-sel { gap: 10px; padding-top: 12px; padding-bottom: 12px; --cs-w: max(400px, min(640px, calc((100vh - 470px) * 16 / 9))); }
+.circuit-sel .cs-track { padding: 8px 12px 12px; }
+.circuit-sel .cs-slide { gap: 10px; }
+.circuit-sel .cs-pic { max-width: var(--cs-w); }
+.circuit-sel .cs-info { max-width: calc(var(--cs-w) + 16px); padding: 10px 16px; gap: 6px; }
+.circuit-sel .cs-meta, .circuit-sel .cs-rec, .circuit-sel .cs-twist { font-size: 18px; }
+.circuit-sel .cs-facts span { font-size: 17px; padding: 3px 10px; }
 
 /* ---------- Circuit HUD ---------- */
 body.in-circuit #goal-stat, body.in-circuit #progress { display: none !important; }
