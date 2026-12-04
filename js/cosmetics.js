@@ -1796,7 +1796,7 @@ html .cos-sw-faces.cos-sw-faces[data-face="${id}"] .card::after { ${after} }\n`;
 
   root.Cosmetics = {
     /** CSS variables of the equipped felt, or null for the default felt (scenes use this to match their painted edges). */
-    feltVars: () => FELTS[state.equipped.felt] || null,
+    feltVars: () => { const id = state.equipped.felt; const c = !FELTS[id] && CFX && CFX.felt(id); return FELTS[id] || (c && c.vars) || null; },
     RARITIES, TYPES, CATALOG,
     get: (id) => byId[id],
     equipped: () => Object.assign({}, state.equipped),
