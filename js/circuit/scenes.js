@@ -41,12 +41,21 @@
     const st = {};
     const it = { id, d, st, ev: null };
     it.room = mk(W * S, H * S); d.room(P(it.room.getContext('2d')), st);
-    it.table = mk(W * S, H * S); drawTable(P(it.table.getContext('2d')), d); if (d.tableExtra) d.tableExtra(P(it.table.getContext('2d')), st);
-    it.bare = mk(W * S, H * S); drawTable(P(it.bare.getContext('2d')), d, true); if (d.tableExtra) d.tableExtra(P(it.bare.getContext('2d')), st);
+    paintTable(it);
     it.over = mk(W * S, H * S); if (d.over) d.over(P(it.over.getContext('2d')), st);
     it.cvs = mk(W * S, H * S); it.cvs.className = 'circuit-art'; it.p = P(it.cvs.getContext('2d')); it.g = it.p.g;
     items[id] = it;
     return it;
+  }
+  // The table is painted in the equipped felt's colours, so the felt around the edges of the game's own felt matches it.
+  const feltKey = () => (doc.documentElement.dataset.cosFelt || '');
+  function paintTable(it) {
+    const { d, st } = it;
+    const v = root.Cosmetics && root.Cosmetics.feltVars ? root.Cosmetics.feltVars() : null;
+    const dd = v && v['--felt'] ? Object.assign({}, d, { felt: Object.assign({}, d.felt, { felt: v['--felt'], line: v['--felt-line'] || d.felt.line }) }) : d;
+    it.table = mk(W * S, H * S); drawTable(P(it.table.getContext('2d')), dd); if (d.tableExtra) d.tableExtra(P(it.table.getContext('2d')), st);
+    it.bare = mk(W * S, H * S); drawTable(P(it.bare.getContext('2d')), dd, true); if (d.tableExtra) d.tableExtra(P(it.bare.getContext('2d')), st);
+    it.felt = feltKey();
   }
   function draw(it, t) {
     const { d, st, g, p } = it;
@@ -89,6 +98,7 @@
     /** Called by js/scenarios.js: puts the casino's canvas (and an invisible box where the dealer's head is, for the speech bubbles) into the scene layer. */
     mount(id, art) {
       const it = item(id); if (!it) return;
+      if (it.felt !== feltKey()) paintTable(it);
       art.innerHTML = '';
       art.appendChild(it.cvs);
       const a = doc.createElement('div'); a.className = 'dl-body circuit-dl'; art.appendChild(a);
